@@ -1853,10 +1853,12 @@ class TestCheckCliWithCheckers(ExternalCase):
         r = self.run_check(self.draft(), cfg=cfg)
         self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
 
-    def test_a_checker_that_cannot_run_exits_2_with_a_plain_message(self):
+    def test_a_checker_that_cannot_run_exits_2_and_keeps_the_built_in_problems(self):
         cfg = self.config({"name": "ex", "mode": "lines", "command": ["/nonexistent/checker"], "fail": "x"})
         r = self.run_check(self.draft("Thanks @someone.\n"), cfg=cfg)
-        self.assertEqual((r.returncode, r.stdout), (2, ""))
+        self.assertEqual(r.returncode, 2)
+        self.assertEqual(len(r.stdout.splitlines()), 1)
+        self.assertIn("@someone", r.stdout)
         self.assertIn("ex", r.stderr)
         self.assertIn("/nonexistent/checker", r.stderr)
         self.assertNotIn("Traceback", r.stderr)

@@ -2155,11 +2155,15 @@ def _run_check(args):
         exempt = _template_lines(profile)
         text = _read_text(args.draft)
         problems = check(text, profile, args.post, exempt)
-        if profile:
-            problems += run_external(profile["external"], os.path.abspath(args.draft))
     except ConfigError as e:
         print(f"furbish: {_plain(str(e))}", file=sys.stderr)
         return 2
+    failed = None
+    if profile:
+        try:
+            problems += run_external(profile["external"], os.path.abspath(args.draft))
+        except ConfigError as e:
+            failed = e
     problems.sort(key=lambda p: p.line)
     said = {}
     if args.text:
@@ -2172,6 +2176,9 @@ def _run_check(args):
         print(f"{where}{sid}{_plain(p.message)}")
         if p.sid in said:
             print(f"    {_plain(said[p.sid])}")
+    if failed:
+        print(f"furbish: {_plain(str(failed))}", file=sys.stderr)
+        return 2
     return 1 if problems else 0
 
 
