@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import argparse, bisect, json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time, tomllib
-from collections import namedtuple
+from collections import Counter, namedtuple
 
 __version__ = "0.1.0.dev0"
 
@@ -1620,22 +1620,25 @@ def _sha_spans(text):
 def _lost(old, new):
     out = []
     spans = _code_spans(old)
-    kept = {new[a:b] for a, b in _code_spans(new)}
-    for span in dict.fromkeys(old[a:b] for a, b in spans):
-        if span not in kept:
+    kept = Counter(new[a:b] for a, b in _code_spans(new))
+    for span, n in Counter(old[a:b] for a, b in spans).items():
+        if kept[span] < n:
             out.append(f"the new sentence drops the inline code {span}")
     old = _TAG_NAME.sub(" ", _edit(old, spans, lambda t: " "))
     new = _TAG_NAME.sub(" ", _edit(new, _code_spans(new), lambda t: " "))
     spans = _sha_spans(old)
-    kept = {new[a:b] for a, b in _sha_spans(new)}
-    for sha in dict.fromkeys(old[a:b] for a, b in spans):
-        if sha not in kept:
+    kept = Counter(new[a:b] for a, b in _sha_spans(new))
+    for sha, n in Counter(old[a:b] for a, b in spans).items():
+        if kept[sha] < n:
             out.append(f"the new sentence drops the commit sha {sha}")
     old = _edit(old, spans, lambda t: " ")
     new = _edit(new, _sha_spans(new), lambda t: " ")
-    kept = {n.replace(",", "") for n in _NUMBER.findall(new)}
-    for num in dict.fromkeys(_NUMBER.findall(old)):
-        if num.replace(",", "") not in kept:
+    kept = Counter(n.replace(",", "") for n in _NUMBER.findall(new))
+    olds = {}
+    for num in _NUMBER.findall(old):
+        olds.setdefault(num.replace(",", ""), [num, 0])[1] += 1
+    for key, (num, n) in olds.items():
+        if kept[key] < n:
             out.append(f"the new sentence drops the number {num}")
     return out
 

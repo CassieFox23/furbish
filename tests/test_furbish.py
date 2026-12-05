@@ -2448,6 +2448,13 @@ class TestSetReviewFixes(unittest.TestCase):
         self.assertIn("## Security. Memo", self.put(d, "S2", "Memo", self.KN))
         self.refuse(d, "S1", "Memo.", self.KN)
 
+    def test_a_dropped_repeat_is_still_dropped(self):
+        self.assertEqual(furbish._lost("12 of 12 runs passed.", "12 runs passed."), ["the new sentence drops the number 12"])
+        self.assertEqual(furbish._lost("Use `a` then `a` again.", "Use `a` again."), ["the new sentence drops the inline code `a`"])
+        self.assertEqual(furbish._lost("Fixed in abc1234 and abc1234 too.", "Fixed in abc1234 too."), ["the new sentence drops the commit sha abc1234"])
+        self.assertEqual(furbish._lost("1,000 of 1000 ran.", "All 1000 ran."), ["the new sentence drops the number 1,000"])
+        self.assertEqual(furbish._lost("12 of 12 runs passed.", "All 12 of the 12 runs passed."), [])
+
     def test_tag_names_are_not_numbers(self):
         self.assertEqual(furbish._lost("<h2>Security</h2> now.", "Security now."), [])
         self.assertEqual(furbish._lost("A <b>bold 12</b> move.", "A bold move."), ["the new sentence drops the number 12"])
@@ -2566,7 +2573,12 @@ class TestSetTiming(ConfigCase):
         self.timed("word word word\n" * 17000, "S1", "Short.")
 
     def test_a_huge_sentence_with_many_things_to_keep(self):
-        self.timed("see `a` 12 abc1234 " * 13000 + "\n", "S1", "see `a` 12 abc1234.")
+        path = self.write("see `a` 12 abc1234 " * 13000 + "\n", "big.md")
+        t = time.perf_counter()
+        r = subprocess.run([sys.executable, "-I", SCRIPT, "set", path, "S1", "see `a` 12 abc1234."], capture_output=True, text=True, env={"HOME": self.tmp, "PATH": "/usr/bin:/bin"})
+        self.assertLess(time.perf_counter() - t, 2.0)
+        self.assertEqual(r.returncode, 1, r.stderr[-300:])
+        self.assertIn("drops the number 12", r.stderr)
         big = "see `a` 12 abc1234 " * 13000
         t = time.perf_counter()
         furbish.set_sentence(big + "\n", "S1", "x " + big)
