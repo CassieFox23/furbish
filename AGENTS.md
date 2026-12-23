@@ -22,7 +22,7 @@ The whole program is one file, `furbish.py`. It uses the Python standard library
 6. **Synthetic fixtures only.** Test drafts are made up. Never a real person's post, and never a copy of one.
 7. **No personal details.** No personal paths, usernames, hostnames or email addresses anywhere in the tree, in a commit message or in a commit's author or committer address.
 8. **Style.** Match the file: no comments, no docstrings. The why of a change goes in the commit message.
-9. **Commits.** One per piece of work, staged by named path, message says what and why. Never push.
+9. **Commits.** One per piece of work, staged by named path, message says what and why. Pushes follow the owner's own instructions to you.
 10. **A human owner.** Every change belongs to a named person who answers for it ([AI_POLICY.md](AI_POLICY.md)). Leave the pull request template's "Human owner" part for them, and never tick it yourself.
 11. **Plain for everyone.** Anything furbish prints should make sense to someone who has never seen it. Say what to do in plain words, spell keys out, and skip jargon.
 
