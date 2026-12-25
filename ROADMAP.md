@@ -47,7 +47,7 @@ Things furbish gets wrong or doesn't check yet. None of them crashes or loses te
 - [ ] An empty fold (a summary and nothing else) is asked for a blank line it doesn't need.
 - [x] A fold inside a quote is flagged even when its `>` line is blank, and `fix` can't clear it.
 - [ ] A `<pre>`, `<script>`, `<style>` or `<textarea>` block is only seen when it starts at the left margin. In a list item or a quote, the fold rule still asks for a blank line inside it, where GitHub would show it as an empty line.
-- [ ] A fold, then a `<script>` holding `<!--`, then a second fold: `fix` needs two runs to finish.
+- [x] A fold, then a `<script>` holding `<!--`, then a second fold: `fix` needs two runs to finish.
 - [ ] The licence rule reads names inside links and file names (`COPYING.GPLv3`), and takes "Apache 2.4", the web server, for the Apache 2.0 licence.
 - [ ] Speed: on the worst made-up drafts found, `set` takes about 0.75 s and `split` about 0.6 s on a fast desktop, against 0.17 s for a normal 262 KB draft (hyperfine, 14 Nov 2026). GitHub's CI runners are about twice as slow. No single slow spot was found.
 

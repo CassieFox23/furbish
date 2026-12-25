@@ -1303,12 +1303,8 @@ def _bare_body(lines, no, depth, column):
     return None
 
 
-def _details_gaps(lines, footer):
+def _find_gaps(lines, raw, inside):
     gaps, beside = {}, []
-    if not any("</" in line or "<details" in line.lower() for line in lines):
-        return gaps, beside
-    raw, inside = set(), set()
-    _blocks(lines, footer, spans=raw, inside=inside)
     for no, line in _outside_code(lines, raw):
         if "</" in line and "</summary>" in _mask_code(line).lower() and no < len(lines):
             depth = 0 if no in inside else _quote_depth(lines[no - 1])
@@ -1333,15 +1329,32 @@ def _details_gaps(lines, footer):
             beside.append(no)
         elif no < len(lines) and _shows_raw(lines[no], depth, column):
             gaps[no] = "details"
-    if gaps:
-        spaced, blank = [], {}
+    return gaps, beside
+
+
+def _details_gaps(lines, footer):
+    if not any("</" in line or "<details" in line.lower() for line in lines):
+        return {}, []
+    raw, inside = set(), set()
+    _blocks(lines, footer, spans=raw, inside=inside)
+    gaps, beside = _find_gaps(lines, raw, inside)
+    for left in range(3, -1, -1):
+        if not gaps:
+            break
+        spaced, at = [], []
         for i, line in enumerate(lines):
             if i in gaps:
                 spaced.append("")
-                blank[i] = len(spaced)
             spaced.append(line)
-        raw = _raw_html_lines(spaced, footer)
-        gaps = {no: kind for no, kind in gaps.items() if blank[no] not in raw}
+            at.append(len(spaced))
+        after = _raw_html_lines(spaced, footer)
+        shown = {no for no, k in enumerate(at, 1) if k in after}
+        if not left or shown <= raw:
+            gaps = {no: kind for no, kind in gaps.items() if at[no - 1] + 1 not in after}
+            break
+        raw |= shown
+        more, also = _find_gaps(lines, raw, inside)
+        gaps, beside = {**more, **gaps}, sorted({*beside, *also})
     return gaps, beside
 
 

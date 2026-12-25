@@ -1034,6 +1034,33 @@ class TestCheckDetails(unittest.TestCase):
             self.assertEqual(probs(d), [], d)
             self.assertEqual(fx(d), d, d)
 
+    def test_a_fold_hidden_behind_a_comment_mark_in_a_script_is_found_in_the_same_run(self):
+        first = "<details>\n<summary>A</summary>\n{gap}{inside}<script>\n<!--\n</script>\n{end}"
+        second = "\n<details>\n<summary>B</summary>\n{gap}body\n</details>\n"
+        for inside, end in (("", "</details>\n"), ("", "\n</details>\n"), ("text\n", "</details>\n")):
+            d = first.format(gap="", inside=inside, end=end) + second.format(gap="")
+            good = first.format(gap="\n", inside=inside, end=end) + second.format(gap="\n")
+            n = d[:d.index("<summary>B")].count("\n") + 1
+            for nl in ("\n", "\r\n"):
+                self.assertEqual(probs(d.replace("\n", nl)), [(2, "details-blank"), (n, "details-blank")], d)
+                self.fixed_once(d.replace("\n", nl), good.replace("\n", nl))
+
+    def test_three_folds_hidden_one_behind_another_take_one_run(self):
+        one = "<details>\n<summary>{n}</summary>\n{gap}<script>\n<!--\n</script>\n</details>\n\n"
+        d = "".join(one.format(n=n, gap="") for n in "ABC")
+        self.assertEqual(probs(d), [(2, "details-blank"), (9, "details-blank"), (16, "details-blank")])
+        self.fixed_once(d, "".join(one.format(n=n, gap="\n") for n in "ABC"))
+
+    def test_many_hidden_folds_stay_fast(self):
+        for d in ("<details>\n<summary>x</summary>\n<script>\n<!--\n</script>\n</details>\n\n" * 4000, "<summary>x</summary>\n<script>\n<!--\n</script>\n\n" * 6000):
+            t = time.perf_counter()
+            furbish.check(d)
+            try:
+                furbish.fix_text(d)
+            except furbish.Refused:
+                pass
+            self.assertLess(time.perf_counter() - t, 3.0, d[:14])
+
 class TestCheckSpdx(unittest.TestCase):
     def test_informal_licence_names_are_flagged(self):
         for d in ["Licensed under GPLv2.", "It is AGPLv3 code.", "We use LGPLv2.1 here.", "The GPL 3 text.", "GPL v3 or later.", "Plain GPL3 here.", "Apache 2.0 licence.", "Apache License 2.0 here.", "Released as BSD 3-clause."]:
