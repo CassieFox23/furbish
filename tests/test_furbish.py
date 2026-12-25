@@ -1544,7 +1544,7 @@ class TestSwapsKeepTheMeaning(unittest.TestCase):
         "Plan in advance of the release.", "Proceed ahead of schedule.", "It works best ever since the patch.", "Run it and repeat again and again.",
         "We postpone until later releases.", "It is the first of all retries.", "Read those ones digits.", "Please ask the question owner.",
         "Use the same exact match query.", "Classify into groups of 10.", "The queue is filled to capacity 8.", "Sort them few in number order.",
-        "Buy a spring season ticket.", "We are over and done with the old API.", "The values listed previously listed above the fold stay.",
+        "Buy a spring season ticket.", "We are over and done with the old API.", "Print the pdf format string.", "Trace the gps system call.", "Read the atm machine code.", "Set a tiny bit mask.", "The values listed previously listed above the fold stay.",
     )
     SWAPPED = (
         ("We connect up the two hosts.", "We connect the two hosts."),
