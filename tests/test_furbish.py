@@ -1388,8 +1388,12 @@ class TestCheckSpdx(unittest.TestCase):
             self.assertEqual(probs(d + "\n"), [], d)
 
     def test_apache_licence_forms_are_flagged(self):
-        for d in ["Apache 2", "Apache 2.", "Apache 2.0", "Apache 2.0+", "Apache v2.0.", "Apache, v2.0", "Apache version 2", "Apache License 2.0", "Apache License, version 2.0.", "Under Apache 2, not Apache 2.4."]:
+        for d in ["Apache 2.0", "Apache 2.0+", "Apache v2.0.", "Apache, v2.0", "Apache License 2", "Apache License 2.0", "Apache License, version 2.0.", "Licensed under Apache 2.", "License: Apache 2", "The licence is Apache version 2.", "[Apache 2](LICENSE)", "MIT or Apache 2.", "MIT/Apache 2", "Apache 2/BSD-3-Clause", "It is Apache 2, and that is MPL-2.0."]:
             self.assertEqual(probs(d + "\n"), [(1, "spdx")], d)
+
+    def test_apache_2_with_no_sign_of_a_licence_is_the_web_server(self):
+        for d in ["We run this behind Apache 2 on the staging box.", "Apache 2 restarts fine.", "It works on Apache v2, nginx and Python.", "Under Apache 2, not Apache 2.4.", "Apache 2 on OpenBSD 7.", "The admitted Apache version 2 host."]:
+            self.assertEqual(probs(d + "\n"), [], d)
 
     def test_code_is_ignored(self):
         self.assertEqual(probs("`GPLv2` is wrong.\n"), [])

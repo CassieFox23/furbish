@@ -24,7 +24,7 @@ What each part does is described in [CHANGELOG.md](CHANGELOG.md).
 
 - [x] The reader: finds the sentences in a draft the way GitHub reads it, skipping code, comments, tables, fold titles and the footer, and numbers them S1, S2 and so on. It knows GitHub's HTML blocks, and finds `<pre>`, `<script>`, `<style>` and `<textarea>` inside lists and quotes too. Every command reads a draft the same way.
 - [x] Config: rules per repo, and per kind of post inside a repo, in one file ([CONFIG.md](CONFIG.md)). A mistake names the file and the setting.
-- [x] `check`: prints only the problems. It covers length, reading grade, shas and links in backticks, blank lines in and after folds, text beside a fold's tags, comments and fold titles that never close, loose licence names (but not in a web address, a file name or a server version such as `Apache 2.4`), @ mentions, the TL;DR, the footer, and banned or private words.
+- [x] `check`: prints only the problems. It covers length, reading grade, shas and links in backticks, blank lines in and after folds, text beside a fold's tags, comments and fold titles that never close, loose licence names (but not in a web address, a file name or a server version such as `Apache 2.4`, and `Apache 2` only beside a licence word), @ mentions, the TL;DR, the footer, and banned or private words.
 - [x] Outside checkers: Vale, Harper, or any tool that prints one problem per line. Each is stopped after 60 seconds, or after 64 MB of normal output or of error output.
 - [x] `set`: swaps one sentence by its id, and refuses a rewrite that drops a number, sha, code or a "not" that has to stay.
 - [x] `fix`: only safe, mechanical edits, shown first and written only with `--write`. A second run changes nothing, bar the case under Known gaps.
@@ -47,7 +47,7 @@ Things furbish gets wrong or doesn't check yet. The likeliest ones to meet come 
 - [ ] A config with repo profiles and no `default_repo` checks none of their rules without `--repo`, and says nothing: a `private` path passes.
 - [ ] `set` can drop a link: "See [the guide](https://example.com/guide) for the 3 steps." can become "See the 3 steps."
 - [ ] `check --post` grades the log inside a `<pre>`: a short Python traceback can read as grade 26.
-- [ ] The licence rule flags some text that is fine: a badge's picture text, as in `[![License: GPL v3](badge.svg)](LICENSE)`, and the web server in "We run this behind Apache 2 on the staging box." It also misses a name beside one it does not know: `Fancy/GPLv2` reads as a folder.
+- [ ] The licence rule flags a badge's picture text, as in `[![License: GPL v3](badge.svg)](LICENSE)`. It also misses a name beside one it does not know: `Fancy/GPLv2` reads as a folder.
 - [ ] A code fence that starts on a list item's own line, as in ``1. ```sh``, is not read as one. After the command and the closing fence, a later `@someone` is not flagged. A fold shown as an example in such a fence is checked as a real one, and `fix` adds blank lines to the code.
 - [ ] Plain HTML right under `</details>`, such as `<sub>Tested on two PCs.</sub>`, is flagged although it holds no Markdown.
 - [ ] `split` can offer a cut that makes no sense: "pages 3 - 5 of the report" is cut into "pages 3." and "5 of the report".

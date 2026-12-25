@@ -14,6 +14,7 @@ Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `check --post` and `split` leave out sentences under eight words, up from three. One long word made a plain sentence such as "Updated the documentation." read as grade 16.
 - A command in backticks may hold a web address, as in `git clone https://example.com/widget.git`. Only an address on its own is flagged.
+- "Apache 2" is taken for the licence only when the line also names a licence, as in "Licensed under Apache 2". On its own it is usually the web server.
 
 ### Fixed
 

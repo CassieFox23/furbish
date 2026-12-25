@@ -1406,6 +1406,9 @@ def _gpl_advice(name, later):
     return f"{name} is an informal licence name; use the SPDX licence id {family}-{version}-only, or {family}-{version}-or-later if any later version is allowed too"
 
 
+_LICENCE_SIGN = re.compile(r"(?i:licen[cs])|\b(?:MIT|[AL]?GPL|MPL|EPL|ISC|SPDX|BSD[ -][0-9])(?![A-Za-z])")
+
+
 def _in_path(line, start, end):
     if _PATH_BEFORE.search(line[max(0, start - 20):start]) and not _LICENCE_BEFORE.search(line, max(0, start - 80), start):
         return True
@@ -1423,6 +1426,8 @@ def _rule_spdx(outside):
                 if _in_path(masked, m.start(), m.end()):
                     continue
                 name = m.group(0)
+                if name.startswith("Apache") and not name.endswith("2.0") and not _LICENCE_SIGN.search(line):
+                    continue
                 if "GPL" in name:
                     later = _OR_LATER.match(masked, m.end())
                     out.append(Problem(no, "", "spdx", _gpl_advice(name, later.group() if later and not name.endswith("+") else "")))
