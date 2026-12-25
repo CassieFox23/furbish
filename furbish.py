@@ -941,9 +941,11 @@ _SPDX_PATTERNS = (
     re.compile(r"\bApache(?: License)?,? (?:v|version )?2(?:\.0)?\b(?!\.\w)"),
     re.compile(r"\bBSD [23](?:-| )[Cc]lause\b(?!\.\w)"),
 )
-_LICENCE_ID = r"(?:[Cc]ommercial|[Pp]roprietary|(?:MIT|MPL|ISC|BSD|Apache|[AL]?GPL)(?:[ -]?v?[0-9](?:\.[0-9])?\+?)?(?:-only|-or-later|-[Cc]lause)?)"
-_LICENCE_BEFORE = re.compile(r"(?<![\w./\\-])" + _LICENCE_ID + r"/$")
-_LICENCE_AFTER = re.compile(r"/(?:v?[0-9](?:\.[0-9])?\+?|" + _LICENCE_ID + r")(?![\w/\\]|\.\w)")
+_LICENCE_NAMES = "MIT|MPL|ISC|0?BSD|Apache|[AL]?GPL|Artistic|CDDL|CPL|CC0|CC[ -]BY(?:-NC)?(?:-SA|-ND)?|EPL|EUPL|EDL|BSL|BUSL|SSPL|MS-PL|MS-RL|AFL|OSL|OFL|PSF|NCSA|X11|Expat|[Zz]lib|Unlicense|WTFPL|Ruby|Python|OpenSSL"
+_LICENCE_VERSION = r"v?[0-9](?:\.[0-9])?\+?"
+_LICENCE_ID = r"(?:[Cc]ommercial|[Pp]roprietary|(?:" + _LICENCE_NAMES + r")(?: [Ll]icen[cs]e)?(?:[ -]?" + _LICENCE_VERSION + r")?(?:-only|-or-later|-[Cc]lause)?)"
+_LICENCE_BEFORE = re.compile(r"(?<![\w./\\-])" + _LICENCE_ID + r"/(?:(?:" + _LICENCE_ID + r"|" + _LICENCE_VERSION + r")/)*$")
+_LICENCE_AFTER = re.compile(r"(?:/(?:" + _LICENCE_VERSION + r"|" + _LICENCE_ID + r"))+(?![\w/\\]|\.\w)")
 _PATH_BEFORE = re.compile(r"(?:\w\.|[/\\]|(?i:licen[cs]e|copying)-)$")
 _PATH_AFTER = re.compile(r"/|\\\w")
 _SHA_RE = re.compile(r"[0-9a-fA-F]{7,40}")
@@ -1310,11 +1312,9 @@ def _gpl_advice(name, later):
 
 
 def _in_path(line, start, end):
-    before = line[max(0, start - 20):start]
-    if _PATH_BEFORE.search(before) and not _LICENCE_BEFORE.search(before):
+    if _PATH_BEFORE.search(line[max(0, start - 20):start]) and not _LICENCE_BEFORE.search(line, max(0, start - 80), start):
         return True
-    after = line[end:end + 20]
-    return bool(_PATH_AFTER.match(after)) and not _LICENCE_AFTER.match(after)
+    return bool(_PATH_AFTER.match(line, end)) and not _LICENCE_AFTER.match(line, end, end + 80)
 
 
 def _rule_spdx(outside):

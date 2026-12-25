@@ -1256,6 +1256,20 @@ class TestCheckSpdx(unittest.TestCase):
         for d in ["licenses/GPL 3/", "GPLv3/2026-notes", "GPLv3/v3.txt", "commercial/GPLv3/README", "docs/only/GPLv3"]:
             self.assertEqual(probs(d + "\n"), [], d)
 
+    def test_every_licence_in_a_slash_list_is_flagged_as_in_a_comma_list(self):
+        names = ["MIT", "MIT-0", "GPLv2", "GPL-2.0-only", "LGPL-2.1-or-later", "AGPL 3", "Apache 2.0", "Apache License 2.0", "Apache-2.0", "BSD", "0BSD", "BSD 3-clause", "BSD-3-Clause", "MPL 2.0", "ISC", "Artistic", "Artistic-2.0", "CDDL", "CDDL-1.0", "EPL-2.0", "EUPL-1.2", "CC0", "CC0-1.0", "CC-BY-4.0", "CC BY-SA 4.0", "BSL-1.0", "SSPL", "Zlib", "Unlicense", "WTFPL", "Ruby", "Python", "OpenSSL", "commercial", "proprietary"]
+        lists = [[a, b] for a in names for b in names] + [[a, "MIT", "GPLv2"] for a in names] + [["GPLv2", a, "BSD 3-clause"] for a in names] + [["Apache 2.0", "MIT", a] for a in names] + [["BSD-3-Clause", "LGPL-2.1-or-later", "GPLv3"], ["MIT", "BSD", "Apache License 2.0", "EPL-2.0", "GPLv2"]]
+        for x in lists:
+            self.assertEqual(len(probs("It is " + "/".join(x) + " here.\n")), len(probs("It is " + ", ".join(x) + " here.\n")), x)
+        for d in ("vendor/MIT/GPLv3", "MIT/GPLv3/README", "GPLv3/MIT/src", "src/MIT/BSD/GPLv2", "a/Ruby/GPLv2", "GPLv2/MIT/notes.txt", "Artistic/GPLv2/x"):
+            self.assertEqual(probs(d + "\n"), [], d)
+
+    def test_long_slash_lists_stay_fast(self):
+        for d in ("GPLv2/" * 43000, "GPLv2/MIT/" * 26000, "MIT/ " * 30000 + "GPLv2\n", "GPLv2 " + "/MIT" * 65000):
+            t = time.process_time()
+            furbish.check(d)
+            self.assertLess(time.process_time() - t, 2.0, d[:12])
+
     def test_apache_server_versions_pass(self):
         for d in ["It runs on Apache 2.4 now.", "It runs on Apache 2.4.", "Upgrade to Apache 2.4.62 today.", "We had Apache 2.0.65 then.", "Apache 2.2 and Apache 2.x work.", "Apache v2.4 is up.", "Apache version 2.4 is up.", "Apache/2.4.62 is the header.", "The Apache 2.4 (web server) config."]:
             self.assertEqual(probs(d + "\n"), [], d)
