@@ -1019,6 +1019,25 @@ class TestCheckDetails(unittest.TestCase):
                 pass
             self.assertLess(time.process_time() - t, 1.0, run.__name__)
 
+    def test_only_tags_under_a_summary_need_no_blank_line(self):
+        head = "<details><summary>Log</summary>\n"
+        for under in ("<p>\n\nBody.\n\n</p>\n</details>\n", '<img src="https://example.com/a.png">\n\n</details>\n', "<br>\n</details>\n", "<!-- note -->\n\nBody.\n\n</details>\n", "<!--\nnote\n-->\n</details>\n", "<table>\n\n</table>\n</details>\n", "<ul>\n</ul>\n\n</details>\n", "<details><summary>Two</summary>\n\nBody.\n\n</details>\n</details>\n", "<details>\n<summary>Two</summary>\n\nBody.\n\n</details>\n</details>\n", "<br>\n<br>"):
+            d = head + under
+            for x in (d, d.replace("\n", "\r\n"), "> " + d.rstrip("\n").replace("\n", "\n> ").replace("\n> \n", "\n>\n") + "\n"):
+                self.assertEqual(probs(x), [], x)
+                self.assertEqual(fx(x), x, x)
+
+    def test_text_or_a_log_under_a_summary_is_still_flagged(self):
+        head = "<details><summary>Log</summary>\n"
+        for under in ("Body.\n\n</details>\n", "<br>\nBody.\n\n</details>\n", "<p>\n**bold**\n</p>\n</details>\n", "<pre>\nlog\n\nmore\n</pre>\n</details>\n", "<div><pre>\nlog\n</pre></div>\n</details>\n", "<!-- c --> text\n\n</details>\n", "<!--\nnote\n--> text\n\n</details>\n", "<br> <span>x</span> y\n\n</details>\n"):
+            self.assertEqual([x for x in probs(head + under) if x[0] == 1], [(1, "details-blank")], under)
+
+    def test_many_tag_lines_under_summaries_stay_fast(self):
+        for d in ("<summary>x</summary>\n" + "<br>\n" * 40000, "</summary>\n" * 23000, "</summary>\n<br>\n" * 16000, "<summary>x</summary>\n<!--\n" + "a\n" * 100000):
+            t = time.process_time()
+            furbish.check(d)
+            self.assertLess(time.process_time() - t, 1.5, d[:30])
+
     def fixed_once(self, d, expected):
         once = fx(d)
         self.assertEqual(once, expected, d)

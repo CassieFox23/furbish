@@ -55,6 +55,7 @@ Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A `<script>` holding `<!--` under an unfinished fold no longer hides the next fold from the first run: `check` lists every missing blank line at once, and `fix` adds them in one run. Up to three folds hidden one behind another are followed.
 - A `<pre>`, `<script>`, `<style>` or `<textarea>` block is now seen inside a list item or a quote too, not only at the left margin. `check` no longer asks for a blank line inside one, and `fix` leaves its text alone. Such a block ends with its list item or quote when it has no closing tag. Sentence ids can shift on drafts with such a block.
 - `check` no longer asks for a blank line in an empty fold, a summary with `</details>` on the very next line, and `fix` no longer adds one. Text under the fold, or on the same line as `</details>`, is still flagged.
+- No blank line is asked for under a `<summary>` when only tags and comments follow it up to the next blank line or `</details>`, such as `<p>`, `<br>` or an image. Text or a `<pre>` log there is still flagged.
 - A very long line of `>` marks in a draft with a `<pre>` or a fold no longer takes seconds to check.
 - A blank line in a `<pre>` log inside a list item or a quote ends the sentence, as it does at the left margin, so a log there isn't graded as one long sentence.
 - A table right above a fold tag no longer makes `fix` refuse the whole draft, and no blank line is asked for above HTML indented four spaces or more under a fold tag, where it would turn the HTML into a code block.

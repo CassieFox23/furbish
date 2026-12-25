@@ -1441,12 +1441,30 @@ def _bare_body(lines, no, depth, column):
     return None
 
 
-def _empty_fold(line, under, depth):
-    under = _unquote(under, min(depth, _quote_depth(under))).lstrip()
-    if not under.lower().startswith("</details>"):
-        return False
+def _tags_only(line, lines, no, depth):
     beside = line[_mask_code(line).lower().rfind("</summary>") + len("</summary>"):].strip()
-    return not beside or bool(_HTML_ONLY.fullmatch(beside))
+    if beside and not _HTML_ONLY.fullmatch(beside):
+        return False
+    comment = _comments(lines[no - 1])[1]
+    for k in range(no, len(lines)):
+        body = _unquote(lines[k], min(depth, _quote_depth(lines[k])))
+        if not body.strip():
+            return not comment
+        if comment:
+            end = body.find("-->")
+            if end == -1:
+                continue
+            body = body[end + 3:]
+        body, comment = _comments(body)
+        rest = body.strip()
+        low = rest.lower()
+        if low.startswith(("</details>", "<summary")) or _OPEN_DETAILS.match(rest):
+            return True
+        if rest and (not _HTML_ONLY.fullmatch(rest) or _HTML_RAW_WORD.search(rest)):
+            return False
+        if "</summary>" in low:
+            return True
+    return not comment
 
 
 def _unmarked(line):
@@ -1489,7 +1507,7 @@ def _find_gaps(lines, raw, inside):
     for no, line in _outside_code(lines, raw):
         if "</" in line and "</summary>" in _mask_code(line).lower() and no < len(lines):
             depth = 0 if no in inside else _quote_depth(lines[no - 1])
-            if not _blank_under(lines[no], depth) and not _closed_here(line) and not _empty_fold(line, lines[no], depth):
+            if not _blank_under(lines[no], depth) and not _closed_here(line) and not _tags_only(line, lines, no, depth):
                 gaps[no] = "summary"
     for no, body, depth, column in _contained(lines, raw, inside):
         if "<" not in body:
