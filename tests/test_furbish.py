@@ -1103,6 +1103,11 @@ class TestCheckDetails(unittest.TestCase):
                 pass
             self.assertLess(time.perf_counter() - t, 3.0, d[:14])
 
+    def test_no_raw_block_starts_inside_code_at_the_margin(self):
+        for d, want in (("```\n> ```\n- <pre>\n  words here now.\n```\n", []), ("Text.\n\n    - <pre>\n      words here now.\n", ["Text."]), ("```\n> ```\n> <pre>\n> words here now.\n```\n", []), ("Text.\n\n    > <pre>\n    > words here now.\n", ["Text."])):
+            self.assertEqual(texts(d), want, d)
+            self.assertEqual(fx(d), d, d)
+
 class TestCheckSpdx(unittest.TestCase):
     def test_informal_licence_names_are_flagged(self):
         for d in ["Licensed under GPLv2.", "It is AGPLv3 code.", "We use LGPLv2.1 here.", "The GPL 3 text.", "GPL v3 or later.", "Plain GPL3 here.", "Apache 2.0 licence.", "Apache License 2.0 here.", "Released as BSD 3-clause."]:

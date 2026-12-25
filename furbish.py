@@ -145,7 +145,7 @@ def _marks(line):
     return m.group(1).count(">") if m else 0
 
 
-def _boxed_raw(lines):
+def _boxed_starts(lines):
     found = {}
     if not any("<" in line and _HTML_RAW_WORD.search(line) for line in lines):
         return found
@@ -160,7 +160,6 @@ def _boxed_raw(lines):
             if depth >= box[0]:
                 body = _unquote(line, box[0])
                 if not body.strip() or len(body) - len(body.lstrip(" ")) >= box[1]:
-                    found[no] = body
                     if _HTML_RAW_END.search(body):
                         box = None
                     continue
@@ -204,7 +203,7 @@ def _boxed_raw(lines):
             if _HTML_RAW.match(rest) and (not depth or len(line) - len(line.lstrip(" ")) <= 3 + column):
                 ended = _HTML_RAW_END.search(rest)
                 if depth or column:
-                    found[no] = rest
+                    found[no] = (depth, column, rest)
                     if not ended:
                         box = (depth, column)
                 else:
@@ -219,8 +218,8 @@ def _boxed_raw(lines):
 
 def _blocks(lines, footer, raw=True, spans=None, inside=None):
     blocks = []
-    boxed = _boxed_raw(lines) if raw else {}
-    held = False
+    starts = _boxed_starts(lines) if raw else {}
+    box = None
     cur = None
     fence = None
     comment = False
@@ -233,18 +232,18 @@ def _blocks(lines, footer, raw=True, spans=None, inside=None):
         if no == 1 and line.startswith("\ufeff"):
             line = line[1:]
             base = 1
-        if no in boxed:
-            body = boxed[no]
-            if spans is not None:
-                spans.add(no)
-            if not held:
-                icode.step(line)
-                held = True
-            if body.strip():
-                cur = _raw_part(blocks, cur, no, body, base + len(line) - len(body), footer)
-            continue
-        if held:
-            cur, held = None, False
+        if box:
+            depth, column = box
+            body = _unquote(line, depth)
+            if _marks(line) >= depth and (not body.strip() or len(body) - len(body.lstrip(" ")) >= column):
+                if spans is not None:
+                    spans.add(no)
+                if body.strip():
+                    cur = _raw_part(blocks, cur, no, body, base + len(line) - len(body), footer)
+                if _HTML_RAW_END.search(body):
+                    box = cur = None
+                continue
+            box = cur = None
         if html == 1:
             if spans is not None:
                 spans.add(no)
@@ -281,6 +280,16 @@ def _blocks(lines, footer, raw=True, spans=None, inside=None):
             continue
         if icode.step(line):
             cur = None
+            continue
+        if no in starts and not html and not opened:
+            depth, column, body = starts[no]
+            if spans is not None:
+                spans.add(no)
+            cur = _raw_part(blocks, cur, no, body, base + len(line) - len(body), footer)
+            if _HTML_RAW_END.search(body):
+                cur = None
+            else:
+                box = (depth, column)
             continue
         if raw and not html and not opened and _HTML_RAW.match(line):
             if spans is not None:
