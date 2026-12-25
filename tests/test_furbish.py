@@ -921,6 +921,78 @@ class TestCheckDetails(unittest.TestCase):
         for d, n in (("<details>\n<summary>x</summary>\n>\nbody\n", 2), ("<details>\n> <summary>x</summary>\n>\nbody\n", 2)):
             self.assertEqual(probs(d), [(n, "details-blank")], d)
 
+    def fixed_once(self, d, expected):
+        once = fx(d)
+        self.assertEqual(once, expected, d)
+        self.assertEqual(fx(once), once, d)
+        self.assertEqual(probs(once), [], d)
+
+    def test_text_straight_after_a_closing_details_tag_is_flagged_and_fixed(self):
+        head = "<details>\n<summary>Log</summary>\n\nBody.\n\n</details>\n"
+        for after in ("Text.", "**bold** text", "- item", "## Heading", "> quoted", ">", "| a | b |", "```\ncode\n```", "---", "<!-- c --> Text.", "<b>bold</b> text"):
+            for nl in ("\n", "\r\n"):
+                d = (head + after + "\n").replace("\n", nl)
+                self.assertEqual(probs(d), [(6, "details-blank")], d)
+                self.fixed_once(d, (head + "\n" + after + "\n").replace("\n", nl))
+        (p,) = furbish.check(head + "Text.\n")
+        self.assertEqual(p.message, "a blank line is needed after </details> or the text under it will not be formatted")
+
+    def test_the_line_after_a_one_line_or_nested_or_listed_fold(self):
+        self.fixed_once("<details><summary>x</summary></details>\nText.\n", "<details><summary>x</summary></details>\n\nText.\n")
+        self.fixed_once("<details>\n<summary>x</summary>\n\n<details>\n<summary>y</summary>\n\nBody.\n\n</details>\nMore.\n\n</details>\n", "<details>\n<summary>x</summary>\n\n<details>\n<summary>y</summary>\n\nBody.\n\n</details>\n\nMore.\n\n</details>\n")
+        self.fixed_once("- item\n\n  <details>\n  <summary>x</summary>\n\n  Body.\n\n  </details>\n  More.\n", "- item\n\n  <details>\n  <summary>x</summary>\n\n  Body.\n\n  </details>\n\n  More.\n")
+        self.fixed_once("</details>\nFixed in `abc1234`.\n", "</details>\n\nFixed in abc1234.\n")
+
+    def test_the_blank_line_goes_in_even_when_the_closing_tag_is_a_template_line(self):
+        self.assertEqual(fx("</details>\nMy text.\n", None, frozenset({"</details>"})), "</details>\n\nMy text.\n")
+
+    def test_tags_comments_and_the_end_of_the_draft_may_follow_a_closing_details_tag(self):
+        head = "<details>\n<summary>Log</summary>\n\nBody.\n\n</details>"
+        for after in ("", "\n", "\n\n\nText.\n", "\n   \nText.\n", "\n<details>\n<summary>y</summary>\n\nB.\n\n</details>\n", "\n</details>\n", "\n<br>\n", "\n</div> <br/>\n", "\n<!-- note -->\n", "\n<!--\nnote\n-->\n", "\n<pre>\nlog\n</pre>\n"):
+            for nl in ("\n", "\r\n"):
+                d = (head + after).replace("\n", nl)
+                self.assertEqual(probs(d), [], d)
+                self.assertEqual(fx(d), d, d)
+
+    def test_a_closing_details_tag_that_is_not_in_an_html_block_is_quiet(self):
+        for d in ("Body </details>\nMore.\n", "The </details> tag closes a fold.\nNext.\n", "Write `</details>`\nafter it.\n", "```\n</details>\ntext\n```\n", "<!--\n</details>\ntext\n-->\n", "Text.\n\n    </details>\n    text\n", "<pre>\n</details>\ntext\n</pre>\n", "> ```\n> </details>\n> text\n> ```\n", "> </details>\nText.\n", "> > </details>\n> text\n", "- </details>\nText.\n", "- </details>\n- next\n", "- x\n\n  </details>\n- next\n", "- x\n\n  </details>\ntext\n", "> </details>\n>\n> text\n"):
+            self.assertEqual(probs(d), [], d)
+            self.assertEqual(fx(d), d, d)
+
+    def test_text_after_a_closing_tag_that_fix_cannot_safely_move_is_left_for_its_writer(self):
+        for d, n in (("> </details>\n> text\n", 1), ("- </details>\n  text\n", 1), ("<div>\nBody </details>\nMore.\n", 2)):
+            self.assertEqual(probs(d), [(n, "details-blank")], d)
+            self.assertEqual(fx(d), d, d)
+        (p,) = furbish.check("> </details>\n> text\n")
+        self.assertIn("in a quote, that is a line holding only the > marks", p.message)
+        d = "</details>\n    at foo (a.js:1)\n"
+        self.assertEqual(probs(d), [(1, "details-blank")])
+        with self.assertRaises(furbish.Refused):
+            furbish.fix_text(d)
+
+    def test_text_on_the_same_line_as_a_closing_details_tag(self):
+        for d, n in (("</details> More **text**.\n", 1), ("<details><summary>x</summary>body</details> and more\n\nText.\n", 1), ("</details>text\nmore\n", 1)):
+            self.assertEqual(probs(d), [(n, "details-blank")], d)
+            self.assertEqual(fx(d), d, d)
+        (p,) = furbish.check("</details> More.\n")
+        self.assertEqual(p.message, "text on the same line as </details> will not be formatted; move it onto its own line, with a blank line above it")
+        for d in ("</details> <!-- end of log -->\n", "</details></blockquote>\n", "</details>   \n\nText.\n"):
+            self.assertEqual(probs(d), [], d)
+
+    def test_a_new_list_item_under_a_fold_is_still_its_own_item(self):
+        d = "- </details>\n- <details>\n  <summary>b</summary>\n\n  B.\n\n  </details>\ntext\n"
+        self.assertEqual(probs(d), [])
+
+    def test_many_closing_tags_stay_fast(self):
+        for d in ("</details>\n" * 24000, "</details>\ntext\n" * 14000, "> </details>\n> x\n" * 14000, "- </details>\n  x\n" * 14000, "</details> x\n" * 20000, "- " * 100000 + "</details>\nx\n", " " * 200000 + "</details>\n" + "> " * 30000 + "</details>\n"):
+            t = time.perf_counter()
+            furbish.check(d)
+            try:
+                furbish.fix_text(d)
+            except furbish.Refused:
+                pass
+            self.assertLess(time.perf_counter() - t, 3.0, d[:14])
+
 class TestCheckSpdx(unittest.TestCase):
     def test_informal_licence_names_are_flagged(self):
         for d in ["Licensed under GPLv2.", "It is AGPLv3 code.", "We use LGPLv2.1 here.", "The GPL 3 text.", "GPL v3 or later.", "Plain GPL3 here.", "Apache 2.0 licence.", "Apache License 2.0 here.", "Released as BSD 3-clause."]:

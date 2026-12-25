@@ -48,3 +48,4 @@ Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - A fold inside a quote is no longer flagged when the line after its summary holds only `>` marks, which is a blank line there, nested quotes included. When the blank line really is missing, `check` still flags it and says what a blank line looks like in a quote; `fix` leaves quotes alone.
+- `check` flags text straight after `</details>` with no blank line, which GitHub shows as raw Markdown, and `fix` adds the line. Tags such as another `<details>` or `<br>`, a comment, a `<pre>` block or the end of the draft may follow. Text on the same line as `</details>` is flagged too, and left for you to move. A `</details>` in code, or in the middle of a paragraph, is not flagged.
