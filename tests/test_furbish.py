@@ -833,13 +833,13 @@ class TestUrlShownBare(unittest.TestCase):
         "`https://user:pw@example.com/x`", "<`https://example.com/a`>", "`https://example.com/a\\_b`", "`https://example.com/*`", "`https://example.com/a|b`",
         "`https://example.com/a.`", "`https://example.com/why?`", "`https://example.com/a~`", "`https://example.com/a;`", "`https://example.com/a)`",
         "`https://example.com/(a`", "`https://example.com/a&amp;b`", "`https://example.com/~~a~~b`", "``https://example.com/a`b``",
-        "`https://{host}/x`", "`https://a_b.example_c/x`", "`https://[::1]:80/x`",
+        "`https://{host}/x`", "`https://a_b.example_c/x`", "`https://[::1]:80/x`", "`http://localhost:8000/x`", "`http://localhost`",
         "`https://example.com/a`-based", "`https://example.com`s", "`https://example.com/a`/b", "see`https://example.com/a`", "`https://example.com/a`\u2014and",
         "[`https://example.com/a`](https://example.com/b)",
     )
     SAME_BARE = (
         "`https://example.com/a?b=c&d=e`", "`https://example.com/a#part`", "`https://example.com/a_b/~me/c~d`", "`https://en.example.org/wiki/Foo_(bar)`",
-        "`http://localhost:8000/x`", "`https://example.com/a/`", "`https://example.com/@org/pkg@1.2.3`", "`https://example.com/a?x[0]=1`", "`https://my_host.example.com/__init__.py`",
+        "`http://127.0.0.1:8000/x`", "`https://example.com/a/`", "`https://example.com/@org/pkg@1.2.3`", "`https://example.com/a?x[0]=1`", "`https://my_host.example.com/__init__.py`",
         "(`https://example.com/a`).", "**`https://example.com/a`**", "`https://example.com/a`, then", "`https://example.com/a`:", "`https://example.com/a`<br>",
     )
 

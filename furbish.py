@@ -974,7 +974,8 @@ def _link_texts(text):
 
 def _bare_url(text, start, end, content, linked):
     host = _URL_HOST.match(content)
-    if not host or "_" in "".join(host.group(1).split(".")[-2:]) or _URL_MARKS.search(content) or content[-1] in _URL_CUT:
+    labels = host.group(1).split(".") if host else []
+    if len(labels) < 2 or "_" in "".join(labels[-2:]) or _URL_MARKS.search(content) or content[-1] in _URL_CUT:
         return False
     if content.count("(") != content.count(")") or content.count("[") != content.count("]"):
         return False
