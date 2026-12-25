@@ -991,6 +991,17 @@ class TestCheckDetails(unittest.TestCase):
         d = "- item\n  <details><summary>x</summary>\n\n  > quoted\n\n  </details>\n  Text.\n"
         self.assertEqual(probs(d), [(6, "details-blank")])
 
+    def test_a_table_above_a_fold_tag_does_not_make_fix_refuse(self):
+        d = "Fixed in `abc1234`.\n\n<details>\n<summary>Results</summary>\n\n| a | b |\n|---|---|\n| 1 | 2 |\n</details>\nThat is all.\n"
+        self.fixed_once(d, "Fixed in abc1234.\n\n<details>\n<summary>Results</summary>\n\n| a | b |\n|---|---|\n| 1 | 2 |\n</details>\n\nThat is all.\n")
+        d = "| a | b |\n|---|---|\n| 1 | 2 |\n<details>\nIt ran twice.\n</details>\n"
+        self.fixed_once(d, "| a | b |\n|---|---|\n| 1 | 2 |\n<details>\n\nIt ran twice.\n</details>\n")
+
+    def test_html_indented_four_under_a_fold_tag_gets_no_blank_line(self):
+        for d in ("</details>\n    <p>text</p>\n", "</details>\n\t<p>text</p>\n", "<details>\n    <p>text</p>\n</details>\n", "- item\n\n  </details>\n      <p>text</p>\n", "- item\n\n  <details>\n      <p>text</p>\n  </details>\n"):
+            self.assertEqual(probs(d), [], d)
+            self.assertEqual(fx("Fixed in `abc1234`.\n\n" + d), "Fixed in abc1234.\n\n" + d, d)
+
     def fixed_once(self, d, expected):
         once = fx(d)
         self.assertEqual(once, expected, d)
@@ -1035,10 +1046,9 @@ class TestCheckDetails(unittest.TestCase):
             self.assertEqual(fx(d), d, d)
         (p,) = furbish.check("> </details>\n> text\n")
         self.assertIn("in a quote, that is a line holding only the > marks", p.message)
-        d = "</details>\n    at foo (a.js:1)\n"
-        self.assertEqual(probs(d), [(1, "details-blank")])
-        with self.assertRaises(furbish.Refused):
-            furbish.fix_text(d)
+        for d in ("</details>\n    at foo (a.js:1)\n", "</details>\n\tat foo (a.js:1)\n"):
+            self.assertEqual(probs(d), [], d)
+            self.assertEqual(fx(d), d, d)
 
     def test_text_on_the_same_line_as_a_closing_details_tag(self):
         for d, n in (("</details> More **text**.\n", 1), ("<details><summary>x</summary>body</details> and more\n\nText.\n", 1), ("</details>text\nmore\n", 1)):

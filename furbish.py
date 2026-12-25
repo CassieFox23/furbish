@@ -341,6 +341,8 @@ def _blocks(lines, footer, raw=True, spans=None, inside=None):
             continue
         if stripped[0] == "|" or _HTML_ONLY.fullmatch(stripped):
             cur = None
+            if _HTML_BLOCK.match(line):
+                table = False
             continue
         if table:
             if _HEADING.match(line) or stripped[0] == ">" or _LIST.match(line):
@@ -1388,11 +1390,16 @@ def _contained(lines, skip, inside):
         yield no, body, depth, column[-1] if column else 0
 
 
+def _in_column(body, column):
+    wide = body.expandtabs(4)
+    return column <= len(wide) - len(wide.lstrip(" ")) < column + 4
+
+
 def _shows_raw(line, depth, column):
     if depth and _quote_depth(line) < depth:
         return False
     body = _unquote(line, depth)
-    if len(body) - len(body.lstrip(" ")) < column or body.lstrip().startswith("<!--"):
+    if not _in_column(body, column) or body.lstrip().startswith("<!--"):
         return False
     rest = _comments(body)[0].strip()
     return bool(rest) and not _HTML_ONLY.fullmatch(rest) and not _HTML_RAW.match(rest) and not _OPEN_DETAILS.match(rest)
@@ -1409,7 +1416,7 @@ def _bare_body(lines, no, depth, column):
             if end == -1:
                 continue
             body, comment = body[end + 3:], False
-        elif not body.strip() or len(body) - len(body.lstrip(" ")) < column:
+        elif not body.strip() or not _in_column(body, column):
             return None
         led = body.lstrip().startswith("<!--")
         body, comment = _comments(body)
