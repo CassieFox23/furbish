@@ -1998,6 +1998,12 @@ class TestHarper(ExternalCase):
         e["fix"] = list(fix)
         return e
 
+    def test_a_replacement_with_hidden_characters_is_not_applied(self):
+        d = "This is the the plan.\n"
+        for ch in ("\u200b", "\u2060", "\ufeff", "\U000e0041", "\u202e", "\u200f", "\u2028", "\x07", "\r"):
+            self.assertEqual(furbish.fix_text(d, prof(), edits=[(0, 8, "the the", "the" + ch)]).text, d, ascii(ch))
+        self.assertEqual(furbish.fix_text(d, prof(), edits=[(0, 8, "the the", "the")]).text, "This is the plan.\n")
+
     def test_check_reads_harpers_json(self):
         got = furbish.run_external([self.harper()], self.draft(HARPER_DRAFT))
         self.assertEqual([(p.line, p.rule, p.message) for p in got], [

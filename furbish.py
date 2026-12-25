@@ -2202,7 +2202,7 @@ def _no(text):
 
 def _edit_ok(joined, shield, k, old, new):
     b = k + len(old)
-    if "\x00" in shield[k:b] or not new or _EDIT_MARKUP.search(old) or _EDIT_MARKUP.search(new) or (_no(old) and not _no(new)) or _lost(old, new):
+    if "\x00" in shield[k:b] or not new or _CONTROL.search(new) or _HIDDEN.search(new) or _EDIT_MARKUP.search(old) or _EDIT_MARKUP.search(new) or (_no(old) and not _no(new)) or _lost(old, new):
         return False
     before, after = joined[k - 1:k], joined[b:b + 1]
     if before and (before.isalnum() or before in "@#/._-~'"):

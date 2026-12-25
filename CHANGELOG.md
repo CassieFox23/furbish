@@ -57,3 +57,4 @@ Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `check` no longer asks for a blank line in an empty fold, a summary with `</details>` on the very next line, and `fix` no longer adds one. Text under the fold, or on the same line as `</details>`, is still flagged.
 - A character the output can't show, such as an emoji on a terminal that isn't UTF-8, is now printed as a code like `\U0001f642`. Before, furbish crashed with a traceback, and `fix --write` or `set --write` had already changed the file.
 - `check` keeps its exit code when the program reading its output stops early, as `head -1` does: 1 for problems and 2 for a checker that couldn't run. Before, a long enough list came out as 0, a pass.
+- `fix` skips a Harper replacement that holds a control character, a text-direction mark or a zero-width one, the same characters `set` refuses. Before, it wrote them into the draft, where some don't show in the diff.
