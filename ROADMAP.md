@@ -22,7 +22,7 @@ furbish tidies GitHub pull request and issue text before it is posted. It is bui
 
 What each part does is described in [CHANGELOG.md](CHANGELOG.md).
 
-- [x] The reader: finds the sentences in a draft the way GitHub reads it, skipping code, comments, tables, fold titles and the footer, and numbers them S1, S2 and so on. It knows GitHub's HTML blocks, in lists and quotes too. Every command reads a draft the same way.
+- [x] The reader: finds the sentences in a draft the way GitHub reads it, skipping code, comments, tables, fold titles and the footer, and numbers them S1, S2 and so on. It knows GitHub's HTML blocks, and finds `<pre>`, `<script>`, `<style>` and `<textarea>` inside lists and quotes too. Every command reads a draft the same way.
 - [x] Config: rules per repo, and per kind of post inside a repo, in one file ([CONFIG.md](CONFIG.md)). A mistake names the file and the setting.
 - [x] `check`: prints only the problems. It covers length, reading grade, shas and links in backticks, blank lines in and after folds, loose licence names (but not in a web address, a file name or a server version such as `Apache 2.4`), @ mentions, the TL;DR, the footer, and banned or private words.
 - [x] Outside checkers: Vale, Harper, or any tool that prints one problem per line. Each is stopped after 60 seconds, or after 64 MB of normal output or of error output.
@@ -31,7 +31,7 @@ What each part does is described in [CHANGELOG.md](CHANGELOG.md).
 - [x] `split`: suggests where a hard sentence could be cut in two.
 - [x] Word lists from proselint, write-good, GNU diction and vale-ai-tells, off unless a profile turns them on.
 - [x] Harper's grammar checks, with only the fixes a profile allows.
-- [x] Tests on made-up drafts, with a timing test for each command. Every command was read blind by another model. The whole project was then read twice by a stronger one: Fable 5.1 on 10 November 2026 and Fable 5.2 on 25 December 2026.
+- [x] Tests on made-up drafts, with a timing test for each command. Every command was read blind by another model, and the whole project by a stronger one, most recently Fable 5.2 on 25 December 2026.
 
 ## Next
 
@@ -40,7 +40,7 @@ What each part does is described in [CHANGELOG.md](CHANGELOG.md).
 
 ## Known gaps
 
-Things furbish gets wrong or doesn't check yet, the ones you are most likely to meet first. None of them makes furbish crash. A few can change what a post says or shows: `fix` can add blank lines inside a code example or take the backticks off an id that isn't a commit, and `set` can drop a link. Run those two without `--write` first, and read the change.
+Things furbish gets wrong or doesn't check yet. The likeliest ones to meet come first. None of them makes furbish crash. A few can change what a post says or shows: `fix` can add blank lines inside a code example or take the backticks off an id that isn't a commit, and `set` can drop a link. Run those two without `--write` first, and read the change.
 
 - [ ] `check --post` calls some short plain sentences too hard: "Updated the documentation." reads as grade 16.
 - [ ] A command in backticks that holds a URL is flagged and nothing clears it: ``Run `git clone https://example.com/widget.git` first.``

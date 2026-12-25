@@ -70,5 +70,5 @@ The first release. furbish checks and tidies GitHub pull request and issue draft
 #### How drafts are read
 
 - Every command numbers the sentences the same way: S1, S2 and so on. Code, comments, tables, fold titles and the footer are left out.
-- Inside HTML blocks, where GitHub shows text without Markdown, `check` still reads it and `fix` leaves it alone.
+- Inside an HTML block that starts at the left margin, GitHub shows text without Markdown. `check` still reads it, and `fix` leaves it alone.
 - A draft is never run or fetched from. Control characters are replaced before anything from it is printed.
