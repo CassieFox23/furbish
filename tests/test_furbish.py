@@ -3300,6 +3300,32 @@ class TestFixText(unittest.TestCase):
         self.assertLess(time.perf_counter() - t, 1.0)
 
 
+class TestNamesStandAlone(unittest.TestCase):
+    P = {"code_names": {"states": ["passed", "failed", "skipped", "completed", "success", "completed/success", "completed/action_required", "queued/null"], "checks": ["Website checks", "website / Website checks", "Real Apple artifact CLI/MCP E2E"]}}
+
+    def test_a_name_inside_a_path_flag_email_or_address_is_not_wrapped(self):
+        for t in (
+            "See tests/failed/output.log now.", "Run with --failed or -failed here.", "Mail failed@example.com today.", "Docs are at www.example.com/failed for now.",
+            "Set status=passed here.", "Math $passed$ here.", "See #passed and @failed there.", "The :failed: emoji.", "Open failed.log and C:\\failed now.",
+            "Host failed.example.com is up.", "Say passed/failed here.", "A passed+failed sum.", "Key passed:failed here.", "Read a?b&failed here.",
+            "See www.example.com/(passed) there.", "It is completed/successful today.", "Path ci/completed/success here.", "Path x/queued/null here.",
+            "See x/website / Website checks there.", "The website / Website checks/log file.", "Ran Real Apple artifact CLI/MCP E2E/log today.",
+        ):
+            self.assertEqual(fx(t + "\n", self.P), t + "\n", t)
+
+    def test_a_name_that_stands_alone_is_wrapped(self):
+        for old, new in (
+            ("It failed.", "It `failed`."), ("Linux (passed) today.", "Linux (`passed`) today."), ("It passed, failed and skipped.", "It `passed`, `failed` and `skipped`."),
+            ("Linux passed: all good.", "Linux `passed`: all good."), ("**passed**, then more.", "**`passed`**, then more."), ("It passed\u2014then stopped.", "It `passed`\u2014then stopped."),
+            ("Did it pass or was it skipped?!", "Did it pass or was it `skipped`?!"), ("It <b>passed</b> here.", "It <b>`passed`</b> here."), ("It passed[^1] here.", "It `passed`[^1] here."),
+            ("It passed<br>", "It `passed`<br>"), ("It passed\\\nand stayed.", "It `passed`\\\nand stayed."),
+            ("CI is completed/success.", "CI is `completed/success`."), ("Now completed/action_required, or queued/null.", "Now `completed/action_required`, or `queued/null`."),
+            ("The website / Website checks job and Website checks ran.", "The `website / Website checks` job and `Website checks` ran."),
+            ("(Real Apple artifact CLI/MCP E2E) is slow.", "(`Real Apple artifact CLI/MCP E2E`) is slow."),
+        ):
+            self.assertEqual(fx(old + "\n", self.P), new + "\n", old)
+
+
 class TestFixReviewFixes(unittest.TestCase):
     P = {"footer": r"^-- x$", "code_names": {"quoted_tests": True, "checks": ["Example lint", "Example"], "states": ["passed", "failed"]}}
 

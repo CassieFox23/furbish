@@ -2220,6 +2220,20 @@ def _quoted_tests(text):
     return "".join(out)
 
 
+_NAME_OPENERS = "([{*_~\"'\u201c\u2018"
+_NAME_BREAKS = "\u2014\u2013\u2026"
+_AFTER_NAME = re.compile(r"[)\]}.,;:!?*_~\"'\u201d\u2019]*(?=$|[\s\u2014\u2013\u2026]|<[/!A-Za-z]|\[\^|\\(?:\n|$))")
+
+
+def _stands_alone(text, shield, a, b):
+    while a and text[a - 1] in _NAME_OPENERS:
+        a -= 1
+    before = text[a - 1:a]
+    if before and not (before.isspace() or before in _NAME_BREAKS or before == ">" and shield[a - 1] == "\x00"):
+        return False
+    return bool(_AFTER_NAME.match(text, b))
+
+
 def _wrap_names(text, index):
     s = _shield(text)
     spans, last = [], 0
@@ -2229,8 +2243,9 @@ def _wrap_names(text, index):
             continue
         for name in index.get(m.group(), ()):
             b = a + len(name)
-            if s.startswith(name, a) and (b == len(s) or not (s[b].isalnum() or s[b] in "_-")) and text[a - 1:a] != "`" and text[b:b + 1] != "`":
-                spans.append((a, b))
+            if s.startswith(name, a) and (b == len(s) or not (s[b].isalnum() or s[b] in "_-")):
+                if _stands_alone(text, s, a, b):
+                    spans.append((a, b))
                 last = b
                 break
     return _edit(text, spans, lambda span: "`" + span + "`")
