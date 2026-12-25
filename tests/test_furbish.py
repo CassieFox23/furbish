@@ -921,6 +921,29 @@ class TestCheckDetails(unittest.TestCase):
         for d, n in (("<details>\n<summary>x</summary>\n>\nbody\n", 2), ("<details>\n> <summary>x</summary>\n>\nbody\n", 2)):
             self.assertEqual(probs(d), [(n, "details-blank")], d)
 
+    def test_an_empty_fold_asks_for_no_blank_line(self):
+        for d in ("<details>\n<summary>x</summary>\n</details>\n", "<details>\n<summary>x</summary>\n</DETAILS>\n", "<details>\n<summary>x</summary>\n  </details>\n", "<details>\n<summary>x</summary>\n      </details>\n", "<details><summary>x</summary>\n</details>\n", "<details>\n<summary>\nx\n</summary>\n</details>\n", "<details>\n<summary>x</summary>\n</details></blockquote>\n", "<details>\n<summary>x</summary>\n</details> <!-- end -->\n", "<details>\n<summary>x</summary> <!-- title -->\n</details>\n", "<details>\n<summary>x</summary>\n</details>\n\nText.\n", "- <details>\n  <summary>x</summary>\n  </details>\n", "- item\n\n  <details>\n  <summary>x</summary>\n  </Details>\n", "> <details>\n> <summary>x</summary>\n> </details>\n", "> > <summary>x</summary>\n> >   </details>\n", "- > <summary>x</summary>\n  > </details>\n", "> <summary>x</summary>\n</details>\n"):
+            for nl in ("\n", "\r\n"):
+                x = d.replace("\n", nl)
+                self.assertEqual(probs(x), [], x)
+                self.assertEqual(fx(x), x, x)
+
+    def test_text_under_an_empty_fold_is_still_flagged_and_fixed(self):
+        d = "<details>\n<summary>x</summary>\n</details>\nText.\n"
+        self.assertEqual(probs(d), [(3, "details-blank")])
+        self.fixed_once(d, "<details>\n<summary>x</summary>\n</details>\n\nText.\n")
+
+    def test_text_beside_the_closing_tag_of_an_empty_fold_is_still_flagged(self):
+        for d in ("<details>\n<summary>x</summary>\n</details> More.\n", "<details>\n<summary>x</summary>\n</DETAILS>**bold**\n", "<details>\n<summary>x</summary>\n  </details> More.\n", "<details>\n<summary>x</summary>\n      </details> More.\n", "- <details>\n  <summary>x</summary>\n  </details> More.\n", "> <details>\n> <summary>x</summary>\n> </details> More.\n", "<details>\n<summary>x</summary>\n</details><br> More.\n"):
+            (p,) = furbish.check(d)
+            self.assertEqual((p.line, p.rule), (3, "details-blank"), d)
+            self.assertIn("same line as </details>", p.message, d)
+            self.assertEqual(fx(d), d, d)
+
+    def test_a_fold_that_only_looks_empty_still_asks_for_the_blank_line(self):
+        for d, n in (("<details>\n<summary>x</summary> **bold**\n</details>\n", 2), ("<summary>x</summary>\n> </details>\n", 1), ("> <summary>x</summary>\n> > </details>\n", 1), ("<details>\n<summary>x</summary>\nText </details>\n", 2)):
+            self.assertEqual([x for x in probs(d) if x[0] == n], [(n, "details-blank")], d)
+
     def fixed_once(self, d, expected):
         once = fx(d)
         self.assertEqual(once, expected, d)
@@ -2924,7 +2947,7 @@ class TestFixText(unittest.TestCase):
 
     def test_blank_lines_go_into_details(self):
         self.assertEqual(fx("<details>\n<summary>Test setup</summary>\nText here.\n</details>\n"), "<details>\n<summary>Test setup</summary>\n\nText here.\n</details>\n")
-        self.assertEqual(fx("<details>\n<summary>x</summary>\n</details>\n"), "<details>\n<summary>x</summary>\n\n</details>\n")
+        self.assertEqual(fx("<details>\n<summary>x</summary>\n</details>\n"), "<details>\n<summary>x</summary>\n</details>\n")
         self.assertEqual(fx("<details><summary>x</summary>\nText.\n</details>\n"), "<details><summary>x</summary>\n\nText.\n</details>\n")
 
     def test_details_that_are_already_fine_or_not_real_are_left_alone(self):
