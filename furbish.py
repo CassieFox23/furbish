@@ -2418,6 +2418,10 @@ def _plain(text):
     return _CONTROL.sub("?", text)
 
 
+def _hush(stream):
+    os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
+
+
 def _run_check(args):
     try:
         profile = _load_profile(args)
@@ -2438,15 +2442,22 @@ def _run_check(args):
     if args.text:
         lines = text.replace("\r\n", "\n").split("\n")
         said = {x.sentence.id: x.sentence.text for x in _sentences(lines, (profile or {}).get("footer"))}
-    for p in problems:
-        shown = _plain(args.draft)
-        where = f"{shown}:{p.line}: " if p.line else f"{shown}: "
-        sid = f"{p.sid}: " if p.sid else ""
-        print(f"{where}{sid}{_plain(p.message)}")
-        if p.sid in said:
-            print(f"    {_plain(said[p.sid])}")
+    try:
+        for p in problems:
+            shown = _plain(args.draft)
+            where = f"{shown}:{p.line}: " if p.line else f"{shown}: "
+            sid = f"{p.sid}: " if p.sid else ""
+            print(f"{where}{sid}{_plain(p.message)}")
+            if p.sid in said:
+                print(f"    {_plain(said[p.sid])}")
+        sys.stdout.flush()
+    except BrokenPipeError:
+        _hush(sys.stdout)
     if failed:
-        print(f"furbish: {_plain(str(failed))}", file=sys.stderr)
+        try:
+            print(f"furbish: {_plain(str(failed))}", file=sys.stderr, flush=True)
+        except BrokenPipeError:
+            _hush(sys.stderr)
         return 2
     return 1 if problems else 0
 
@@ -2601,6 +2612,6 @@ if __name__ == "__main__":
         code = main()
         sys.stdout.flush()
     except BrokenPipeError:
-        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        _hush(sys.stdout)
         code = 0
     sys.exit(code)

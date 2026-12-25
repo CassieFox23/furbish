@@ -1607,6 +1607,24 @@ class TestCheckCli(ConfigCase):
         with open(path, encoding="utf-8") as f:
             self.assertEqual(f.read(), "Fixed \U0001F642 in abc1234.\n")
 
+    def test_a_closed_pipe_does_not_turn_problems_into_a_pass(self):
+        def closed(draft, both=False, **extra):
+            r, w = os.pipe()
+            os.close(r)
+            try:
+                return subprocess.run([sys.executable, "-I", SCRIPT, "check", self.draft(draft)], stdout=w, stderr=w if both else subprocess.PIPE, text=True, env=self.env(**extra))
+            finally:
+                os.close(w)
+        for n in (1, 3000):
+            p = closed("Thanks @someone.\n" * n)
+            self.assertEqual((p.returncode, p.stderr), (1, ""), n)
+        self.assertEqual(closed("A short clean note.\n").returncode, 0)
+        cfg = self.write('default_repo = "a/b"\n[repo."a/b"]\n[[repo."a/b".external]]\nname = "ex"\nmode = "lines"\ncommand = ["/nonexistent/checker"]\nfail = "x"\n', "cfg.toml")
+        self.assertEqual(closed("Thanks @someone.\n", FURBISH_CONFIG=cfg).returncode, 2)
+        for n in (1, 3000):
+            self.assertEqual(closed("Thanks @someone.\n" * n, both=True).returncode, 1, n)
+            self.assertEqual(closed("Thanks @someone.\n" * n, both=True, FURBISH_CONFIG=cfg).returncode, 2, n)
+
     def run_check(self, *args, **extra):
         return subprocess.run([sys.executable, "-I", SCRIPT, "check", *args], capture_output=True, text=True, env=self.env(**extra))
 
