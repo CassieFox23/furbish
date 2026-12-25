@@ -11,6 +11,8 @@ _URL = re.compile(r"https?://\S*[^\s.,;:!?)\]\"']")
 _TAG = re.compile(r"<[/!A-Za-z][^<>]*>")
 _HTML_ONLY = re.compile(r"(?:<[/!A-Za-z][^<>]*>\s*)+")
 _HTML_RAW = re.compile(r" {0,3}<(?:script|pre|textarea|style)(?:[ \t>]|$)", re.I)
+_HTML_RAW_WORD = re.compile(r"<(?:script|pre|textarea|style)", re.I)
+_MARKS = re.compile(r"[ \t]*((?:>[ \t]*)+)")
 _HTML_RAW_END = re.compile(r"</(?:script|pre|textarea|style)>", re.I)
 _HTML_BLOCK = re.compile(r" {0,3}</?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|section|source|title|summary|table|tbody|td|tfoot|th|thead|tr|track|ul)(?:[ \t>]|/>|$)", re.I)
 _HTML_TAG_LINE = re.compile(r" {0,3}(?:<[A-Za-z][A-Za-z0-9-]*(?:[ \t]+[A-Za-z_:][A-Za-z0-9:._-]*(?:[ \t]*=[ \t]*(?:[^ \t\x22'=<>`]+|'[^']*'|\x22[^\x22]*\x22))?)*[ \t]*/?>|</[A-Za-z][A-Za-z0-9-]*[ \t]*>)[ \t]*")
@@ -138,8 +140,87 @@ def _raw_part(blocks, cur, no, line, base, footer):
     return cur
 
 
+def _marks(line):
+    m = _MARKS.match(line)
+    return m.group(1).count(">") if m else 0
+
+
+def _boxed_raw(lines):
+    found = {}
+    if not any("<" in line and _HTML_RAW_WORD.search(line) for line in lines):
+        return found
+    box = fence = None
+    comment = top = tags = False
+    items, level = [], 0
+    for no, line in enumerate(lines, 1):
+        if no == 1:
+            line = line.removeprefix("\ufeff")
+        depth = _marks(line)
+        if box:
+            if depth >= box[0]:
+                body = _unquote(line, box[0])
+                if not body.strip() or len(body) - len(body.lstrip(" ")) >= box[1]:
+                    found[no] = body
+                    if _HTML_RAW_END.search(body):
+                        box = None
+                    continue
+            box = None
+        if top:
+            top = not _HTML_RAW_END.search(line)
+            continue
+        body = _unquote(line, depth)
+        indent = len(body) - len(body.lstrip(" "))
+        if fence:
+            if depth >= fence[1] and (not body.strip() or indent >= fence[2]):
+                if _fence_close(body[fence[2]:], *fence[0]):
+                    fence = None
+                continue
+            fence = None
+        if comment:
+            comment = "-->" not in body
+            continue
+        if depth != level:
+            items, level, tags = [], depth, False
+        if not body.strip():
+            tags = False
+            continue
+        while items and indent < items[-1]:
+            items.pop()
+            tags = False
+        marker = None if tags else _ITEM.match(body)
+        if marker:
+            items.append(marker.end())
+        column = items[-1] if items else 0
+        rest = body[column:]
+        deeper = _marks(rest) if marker else 0
+        if deeper:
+            depth, column, rest = depth + deeper, 0, _unquote(rest, deeper)
+            level, items = depth, []
+        if not tags:
+            opened = _fence_open(rest)
+            if opened:
+                fence = (opened, depth, column)
+                continue
+            if _HTML_RAW.match(rest) and (not depth or len(line) - len(line.lstrip(" ")) <= 3 + column):
+                ended = _HTML_RAW_END.search(rest)
+                if depth or column:
+                    found[no] = rest
+                    if not ended:
+                        box = (depth, column)
+                else:
+                    top = not ended
+                continue
+        if _HTML_BLOCK.match(rest):
+            tags = True
+        else:
+            comment = _comments(rest)[1]
+    return found
+
+
 def _blocks(lines, footer, raw=True, spans=None, inside=None):
     blocks = []
+    boxed = _boxed_raw(lines) if raw else {}
+    held = False
     cur = None
     fence = None
     comment = False
@@ -152,6 +233,18 @@ def _blocks(lines, footer, raw=True, spans=None, inside=None):
         if no == 1 and line.startswith("\ufeff"):
             line = line[1:]
             base = 1
+        if no in boxed:
+            body = boxed[no]
+            if spans is not None:
+                spans.add(no)
+            if not held:
+                icode.step(line)
+                held = True
+            if body.strip():
+                cur = _raw_part(blocks, cur, no, body, base + len(line) - len(body), footer)
+            continue
+        if held:
+            cur, held = None, False
         if html == 1:
             if spans is not None:
                 spans.add(no)

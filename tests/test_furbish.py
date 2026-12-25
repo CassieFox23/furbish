@@ -1061,6 +1061,48 @@ class TestCheckDetails(unittest.TestCase):
                 pass
             self.assertLess(time.perf_counter() - t, 3.0, d[:14])
 
+    def test_a_raw_block_in_a_list_item_or_quote_is_left_as_it_is(self):
+        folds = lambda d: [x for x in probs(d) if x[1] == "details-blank"]
+        for d in ("<{t}>\n<summary>x</summary>\nFixed in `abc1234`.\n</details>\n</{t}>\n",):
+            for tag in ("pre", "PRE", "script", "style", "textarea"):
+                rows = d.format(t=tag).split("\n")[:-1]
+                for first, rest in (("- ", "  "), ("1. ", "   "), ("> ", "> "), ("> > ", "> > "), ("> - ", ">   "), ("- > ", "  > ")):
+                    x = first + rows[0] + "\n" + "".join(rest + row + "\n" for row in rows[1:])
+                    self.assertEqual(folds(x), [], x)
+                    self.assertEqual(fx(x), x, x)
+                for head, pad in (("- item\n\n", "  "), ("- a\n    - item\n\n", "      ")):
+                    x = head + "".join(pad + row + "\n" for row in rows)
+                    for nl in ("\n", "\r\n"):
+                        self.assertEqual(folds(x.replace("\n", nl)), [], x)
+                        self.assertEqual(fx(x.replace("\n", nl)), x.replace("\n", nl), x)
+
+    def test_a_raw_block_ends_with_its_list_item_or_quote(self):
+        fold = "<details>\n<summary>S</summary>\nbody\n</details>\n"
+        for before in ("> <pre>\n> x\n\n", "- <pre>\n  x\n- next\n\n", "- a\n\n  <pre>\n  x\n\ntext\n\n", "- <pre>x</pre>\n\n", "> <pre>\n> x\n> </pre>\n\n", "> ```\n> <pre>\n> ```\n\n", "> <!--\n> <pre>\n> -->\n\n", "> Use <pre> tags.\n\n", "`<pre>`\n\n"):
+            d = before + fold
+            n = before.count("\n")
+            self.assertEqual(probs(d), [(n + 2, "details-blank")], before)
+            self.assertEqual(fx(d), before + "<details>\n<summary>S</summary>\n\nbody\n</details>\n", before)
+        self.assertEqual(fx("> <pre>\n> x\nFixed in `abc1234`.\n"), "> <pre>\n> x\nFixed in abc1234.\n")
+
+    def test_a_pre_inside_a_quoted_or_listed_tag_block_starts_no_raw_block(self):
+        self.assertEqual(probs("> <div>\n> <pre>\n> <summary>x</summary>\n> body\n"), [(3, "details-blank")])
+
+    def test_sentences_stay_the_same_where_no_raw_block_is_opened(self):
+        d = "- Use `<pre>` here. Then go.\n- Write <b>x</b> and more.\n> A <style> word mid line.\n\nDone now.\n"
+        self.assertEqual(texts(d), ["Use `<pre>` here.", "Then go.", "Write <b>x</b> and more.", "A <style> word mid line.", "Done now."])
+
+    def test_many_raw_blocks_in_lists_and_quotes_stay_fast(self):
+        for d in ("- <pre>\n" * 30000, "> <pre>\nx\n" * 22000, "- <pre>x</pre>\n" * 18000, "> " * 100000 + "<pre>\n", "- " * 100000 + "<pre>\nx\n", "> <pre>\n" + "> x\n" * 65000):
+            t = time.perf_counter()
+            furbish.check(d)
+            furbish.read_prose(d)
+            try:
+                furbish.fix_text(d)
+            except furbish.Refused:
+                pass
+            self.assertLess(time.perf_counter() - t, 3.0, d[:14])
+
 class TestCheckSpdx(unittest.TestCase):
     def test_informal_licence_names_are_flagged(self):
         for d in ["Licensed under GPLv2.", "It is AGPLv3 code.", "We use LGPLv2.1 here.", "The GPL 3 text.", "GPL v3 or later.", "Plain GPL3 here.", "Apache 2.0 licence.", "Apache License 2.0 here.", "Released as BSD 3-clause."]:
