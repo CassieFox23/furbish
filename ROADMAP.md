@@ -20,56 +20,45 @@ furbish tidies GitHub pull request and issue text before it is posted. It is bui
 
 ## Done
 
-The detail of each piece is in [CHANGELOG.md](CHANGELOG.md).
+What each part does is described in [CHANGELOG.md](CHANGELOG.md).
 
-- [x] The reader: finds the sentences in a draft the way GitHub reads it, skipping code, comments, tables, fold titles and the footer, and numbers them S1, S2 and so on. Every command reads a draft the same way.
+- [x] The reader: finds the sentences in a draft the way GitHub reads it, skipping code, comments, tables, fold titles and the footer, and numbers them S1, S2 and so on. It knows GitHub's HTML blocks, in lists and quotes too. Every command reads a draft the same way.
 - [x] Config: rules per repo, and per kind of post inside a repo, in one file ([CONFIG.md](CONFIG.md)). A mistake names the file and the setting.
-- [x] `check`: prints only the problems. It covers length, reading grade, shas and links in backticks, blank lines in folds, loose licence names, @ mentions, the TL;DR, the footer, and banned or private words.
+- [x] `check`: prints only the problems. It covers length, reading grade, shas and links in backticks, blank lines in and after folds, loose licence names (but not in a web address, a file name or a server version such as `Apache 2.4`), @ mentions, the TL;DR, the footer, and banned or private words.
 - [x] Outside checkers: Vale, Harper, or any tool that prints one problem per line. Each is stopped after 60 seconds, or after 64 MB of normal output or of error output.
 - [x] `set`: swaps one sentence by its id, and refuses a rewrite that drops a number, sha, code or a "not" that has to stay.
-- [x] `fix`: only safe, mechanical edits, shown first and written only with `--write`. A second run changes nothing.
+- [x] `fix`: only safe, mechanical edits, shown first and written only with `--write`. A second run changes nothing, bar the case under Known gaps.
 - [x] `split`: suggests where a hard sentence could be cut in two.
 - [x] Word lists from proselint, write-good, GNU diction and vale-ai-tells, off unless a profile turns them on.
 - [x] Harper's grammar checks, with only the fixes a profile allows.
-- [x] Tests on made-up drafts, with a timing test for each command. Every command was read blind by another model, and the whole project once by a stronger one.
+- [x] Tests on made-up drafts, with a timing test for each command. Every command was read blind by another model. The whole project was then read twice by a stronger one: Fable 5.1 on 10 November 2026 and Fable 5.2 on 25 December 2026.
 
 ## Next
 
-- [ ] A fresh blind review on Fable 5.2 before the first release (the 10 Nov 2026 review ran on Fable 5.1). Its findings get fixed, or land under Known gaps.
+- [x] A fresh blind review on Fable 5.2 before the first release. It ran on 25 December 2026. Its findings were fixed or are under Known gaps.
 - [ ] The first release, v0.1.0: the version and its test, a dated CHANGELOG section and release notes, then the tag and a GitHub release.
 
 ## Known gaps
 
-Things furbish gets wrong or doesn't check yet. None of them crashes or loses text.
+Things furbish gets wrong or doesn't check yet, the ones you are most likely to meet first. None of them makes furbish crash. A few can change what a post says or shows: `fix` can add blank lines inside a code example or take the backticks off an id that isn't a commit, and `set` can drop a link. Run those two without `--write` first, and read the change.
 
-- [x] Text straight after `</details>` with no blank line shows as raw Markdown on GitHub, and nothing checks for it.
-- [x] A fold with no `<summary>` shows its body as raw Markdown on GitHub, and nothing checks for it.
-- [x] An empty fold (a summary and nothing else) is asked for a blank line it doesn't need.
-- [x] A fold inside a quote is flagged even when its `>` line is blank, and `fix` can't clear it.
-- [x] A `<pre>`, `<script>`, `<style>` or `<textarea>` block is only seen when it starts at the left margin. In a list item or a quote, the fold rule still asks for a blank line inside it, where GitHub would show it as an empty line.
-- [x] A fold, then a `<script>` holding `<!--`, then a second fold: `fix` needs two runs to finish.
-- [x] The licence rule reads names inside links and file names (`COPYING.GPLv3`), and takes "Apache 2.4", the web server, for the Apache 2.0 licence.
-- [ ] Speed: on the worst made-up drafts found, `set` takes about 0.75 s and `split` about 0.6 s on a fast desktop, against 0.17 s for a normal 262 KB draft (hyperfine, 14 Nov 2026). GitHub's CI runners are about twice as slow. No single slow spot was found.
-- [ ] A list item that starts with a code fence hides the rest of the draft: after ``1. ```sh``, the command and the closing fence, a later `@someone` is not flagged.
-- [ ] A fold shown as an example in a code fence inside a list is checked as a real one: with ``- ```html`` on the item line, `fix` adds blank lines to the code.
-- [ ] Plain HTML right under `</details>`, such as `<sub>Tested on two PCs.</sub>`, is flagged although it holds no Markdown.
-- [ ] Some text that shows raw is missed: `</details>`, `<br>`, then `**Next** part`, or a `<pre>` right under `<details>` with a blank line in its log.
-- [ ] A licence badge is flagged for its picture text, as in `[![License: GPL v3](badge.svg)](LICENSE)`.
-- [ ] `check --post` grades the log inside a `<pre>`: a short Python traceback can read as grade 26.
-- [ ] `fix` says nothing about a gap it leaves alone, such as under the summary of a fold indented four spaces in a nested list.
-- [ ] When `fix` refuses because a change would alter how the draft is built, it names no line, as with an indented stack trace right under `</summary>`.
-- [ ] `fix` can need two runs when a list item with its own fold sits right under a `</details>` or `</summary>` line: it is not a list until the first blank line goes in.
-- [ ] A licence name furbish does not know hides the other one in a slash pair: `Fancy/GPLv2` reads as a folder.
 - [ ] `check --post` calls some short plain sentences too hard: "Updated the documentation." reads as grade 16.
 - [ ] A command in backticks that holds a URL is flagged and nothing clears it: ``Run `git clone https://example.com/widget.git` first.``
 - [ ] Code in a quote, or fenced four spaces deep under a numbered step, is read as prose: an `@decorator` line there is flagged as a mention.
 - [ ] Any hex with a digit and a letter is called a commit sha: a container id such as `3f4e5a6b7c8d` is flagged, and `fix` takes its backticks off.
-- [ ] The web server's name is flagged as a licence: "We run this behind Apache 2 on the staging box."
 - [ ] A config with repo profiles and no `default_repo` checks none of their rules without `--repo`, and says nothing: a `private` path passes.
-- [ ] `set` lets a link go: "See [the guide](https://example.com/guide) for the 3 steps." can become "See the 3 steps."
+- [ ] `set` can drop a link: "See [the guide](https://example.com/guide) for the 3 steps." can become "See the 3 steps."
+- [ ] `check --post` grades the log inside a `<pre>`: a short Python traceback can read as grade 26.
+- [ ] The licence rule flags some text that is fine: a badge's picture text, as in `[![License: GPL v3](badge.svg)](LICENSE)`, and the web server in "We run this behind Apache 2 on the staging box." It also misses a name beside one it does not know: `Fancy/GPLv2` reads as a folder.
+- [ ] A code fence that starts on a list item's own line, as in ``1. ```sh``, is not read as one. After the command and the closing fence, a later `@someone` is not flagged. A fold shown as an example in such a fence is checked as a real one, and `fix` adds blank lines to the code.
+- [ ] Plain HTML right under `</details>`, such as `<sub>Tested on two PCs.</sub>`, is flagged although it holds no Markdown.
 - [ ] `split` can offer a cut that makes no sense: "pages 3 - 5 of the report" is cut into "pages 3." and "5 of the report".
+- [ ] `fix` does not always say what it left undone. It says nothing about a gap it leaves alone, such as under the summary of a fold indented four spaces in a nested list. When it refuses because a change would alter how the draft is built, it names no line, as with an indented stack trace right under `</summary>`.
+- [ ] Some text that shows raw is missed: `</details>`, `<br>`, then `**Next** part`, or a `<pre>` right under `<details>` with a blank line in its log.
+- [ ] `fix` can need two runs when a list item with its own fold sits right under a `</details>` or `</summary>` line: it is not a list until the first blank line goes in.
 - [ ] A `<!--` in the middle of a line that never closes hides a later `@someone` from the mention rule, though GitHub likely shows it.
 - [ ] "Fig. 3" ends a sentence, so "See Fig. 3 for more." is read as two.
+- [ ] Speed: on the worst made-up 262 KB drafts found, `fix` takes about 1.3 s of CPU time, `check --post` 1 s, `split` 0.9 s and `set` 0.8 s, with every word list and most other rules on. An ordinary draft of that size takes a quarter of a second or less (Python 3.14 on a fast desktop, 25 December 2026).
 
 ## Ideas, not decided
 
