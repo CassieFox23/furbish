@@ -4,6 +4,8 @@ Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+## 0.1.1 - 2026-12-25
+
 ### Added
 
 - `check` reports a comment that starts a line with `<!--` and never closes. GitHub hides everything after it.

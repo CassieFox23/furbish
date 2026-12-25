@@ -26,7 +26,7 @@ class TestCli(unittest.TestCase):
     def test_version(self):
         r = run("--version")
         self.assertEqual(r.returncode, 0)
-        self.assertEqual(r.stdout.strip(), "furbish 0.1.0")
+        self.assertEqual(r.stdout.strip(), "furbish 0.1.1")
 
     def test_no_args_exits_2(self):
         r = run()
