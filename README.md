@@ -3,7 +3,7 @@
 furbish reads a GitHub pull request or issue draft before you post it. It tells you what to fix, and it can make the safe fixes for you. furbish itself never goes online.
 
 > [!IMPORTANT]
-> **Early days.** Everything below works, but names and options may still change. What's next is in the [roadmap](ROADMAP.md).
+> **Early days.** This is furbish 0.1. Names and options may still change, and it gets some things wrong. The [roadmap](ROADMAP.md) lists those, and what's next.
 
 ## What it does
 
@@ -38,7 +38,7 @@ The config is optional. It's a TOML file, usually `~/.config/furbish/config.toml
 - word lists that flag wordy phrases, vague words, clichés and words that sound AI-written
 - outside checkers: Vale (a style checker), Harper (a grammar checker) or hunspell (a spell checker), which run as their own programs
 
-[CONFIG.md](CONFIG.md) has the details. Every command takes `--repo owner/name` to pick a repo's rules, and `--kind NAME` for a set of rules inside it, such as one for release notes.
+[CONFIG.md](CONFIG.md) has the details. Every command takes `--repo owner/name` to pick a repo's rules, and `--kind NAME` for a set of rules inside it, such as one for release notes. A repo's own rules apply only when you pick it with `--repo`, or name it as `default_repo` in the config.
 
 ## Getting it
 
@@ -49,6 +49,8 @@ git clone https://github.com/CassieFox23/furbish.git
 cd furbish
 python3 furbish.py --help
 ```
+
+`python3 furbish.py --version` says which version you have, and the [changelog](CHANGELOG.md) says what's in each one.
 
 It only handles GitHub pull requests and issues: their bodies, comments and reviews. Not Discord, chat or email.
 
@@ -94,13 +96,13 @@ python3 furbish.py fix draft.md --write
 
 Lines starting with `-` are the old text and `+` the new. Without `--write` it also says that nothing was written.
 
-On its own it does two things. It takes the backticks off a lone commit id (in lower case) or web address, and it adds the blank line GitHub needs after a `<details>` summary, after `</details>` and, in a fold with no summary, after `<details>`. It adds that line only under a line that holds the summary or nothing but tags, so text sharing a line with `</details>` is yours to move. A fold inside a quote is yours to fix, because `fix` leaves quotes alone: there the blank line is a line holding only the `>` marks. Your config can ask for more:
+On its own it does two things. It takes the backticks off a lone commit id (in lower case) or web address, unless the address would show or link differently without them. The other is to add the blank line GitHub needs after a `<details>` summary, after `</details>` and, in a fold with no summary, after `<details>`. It adds that line only under a line that holds the summary or nothing but tags, so text sharing a line with `</details>` is yours to move. A fold inside a quote is yours to fix, because `fix` leaves quotes alone: there the blank line is a line holding only the `>` marks. Your config can ask for more:
 
 - test names, CI check names and CI results such as `passed`, put in code formatting
 - a wordy phrase swapped for a shorter one, such as "exact same" to "same"
 - the Harper fixes you allow
 
-It leaves code, comments, tables, quoted text, link text, headings, checkboxes, your template's lines and the footer alone. The one exception: with quoted test names turned on, `"test_open_file"` becomes code. It also skips a paragraph it can't read safely, such as one with a stray backtick, a table row or a comment in it. If an edit would change how the draft is laid out, it changes nothing at all. A second run finds nothing more to do, except that Harper may spot something new in the fixed text.
+It leaves code, comments, tables, quoted text, link text, headings, checkboxes, your template's lines and the footer alone. The one exception: with quoted test names turned on, `"test_open_file"` becomes code. It also skips a paragraph it can't read safely, such as one with a stray backtick, a table row or a comment in it. If an edit would change how the draft is laid out, it changes nothing at all. A second run normally finds nothing more to do. The exceptions: Harper may spot something new in the fixed text, and a list item holding a fold, right under a `</summary>` or `</details>` line, can need two runs. The [roadmap](ROADMAP.md) lists what `fix` still gets wrong.
 
 ### split
 
