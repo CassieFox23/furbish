@@ -816,6 +816,47 @@ class TestCheckShaAndUrlInCode(unittest.TestCase):
         self.assertEqual(probs("```\ncurl `https://example.com/a`\n```\n"), [])
 
 
+class TestUrlShownBare(unittest.TestCase):
+    CHANGED_BARE = (
+        "`https://example.com/users/<id>/settings`", "`https://example.com/a>b`", "`https://example.com/__init__`", "`https://user@example.com/x`",
+        "`https://user:pw@example.com/x`", "<`https://example.com/a`>", "`https://example.com/a\\_b`", "`https://example.com/*`", "`https://example.com/a|b`",
+        "`https://example.com/a.`", "`https://example.com/why?`", "`https://example.com/a~`", "`https://example.com/a;`", "`https://example.com/a)`",
+        "`https://example.com/(a`", "`https://example.com/a&amp;b`", "`https://example.com/~~a~~b`", "``https://example.com/a`b``",
+        "`https://{host}/x`", "`https://a_b.example_c/x`", "`https://[::1]:80/x`",
+        "`https://example.com/a`-based", "`https://example.com`s", "`https://example.com/a`/b", "see`https://example.com/a`", "`https://example.com/a`\u2014and",
+        "[`https://example.com/a`](https://example.com/b)",
+    )
+    SAME_BARE = (
+        "`https://example.com/a?b=c&d=e`", "`https://example.com/a#part`", "`https://example.com/a_b/~me/c~d`", "`https://en.example.org/wiki/Foo_(bar)`",
+        "`http://localhost:8000/x`", "`https://example.com/a/`", "`https://example.com/@org/pkg@1.2.3`", "`https://example.com/a?x[0]=1`", "`https://my_host.example.com/__init__.py`",
+        "(`https://example.com/a`).", "**`https://example.com/a`**", "`https://example.com/a`, then", "`https://example.com/a`:", "`https://example.com/a`<br>",
+    )
+
+    def test_a_url_that_would_show_or_link_differently_bare_is_left_and_not_asked_for(self):
+        for span in self.CHANGED_BARE:
+            d = "Open " + span + " now.\n"
+            self.assertEqual(fx(d), d, span)
+            self.assertNotIn("url-in-code", [r for _, r in probs(d)], span)
+
+    def test_an_ordinary_url_is_flagged_and_unwrapped(self):
+        for span in self.SAME_BARE:
+            d = "Open " + span + " now.\n"
+            self.assertEqual(fx(d), d.replace("`", ""), span)
+            self.assertIn((1, "url-in-code"), probs(d), span)
+
+    def test_a_command_holding_a_url_is_flagged_as_before(self):
+        d = "Run `git clone https://example.com/<name>.git` first.\n"
+        self.assertEqual(probs(d), [(1, "url-in-code")])
+        self.assertEqual(fx(d), d)
+
+    def test_many_urls_on_one_line_stay_fast(self):
+        d = "`https://x.y/z` [a](b) " * 11000
+        t = time.process_time()
+        furbish.check(d)
+        fx(d)
+        self.assertLess(time.process_time() - t, 2.0)
+
+
 class TestCheckDetails(unittest.TestCase):
     def test_a_well_formed_fold_passes(self):
         d = "Intro.\n\n<details>\n<summary>Test setup</summary>\n\n- Box: Nobara\n\n</details>\n"

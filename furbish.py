@@ -952,12 +952,39 @@ _SHA_RE = re.compile(r"[0-9a-fA-F]{7,40}")
 _LABEL_RE = re.compile(r"^(\*\*|__)[^*_]{1,40}?(:(\*\*|__)|(\*\*|__):)\s*")
 _BARE_URL_RE = re.compile(r"https?://\S+")
 _CHECKBOX_RE = re.compile(r"(?:[-*+]|\d+[.)])\s+\[[ xX]\]")
+_ONE_URL = re.compile(r"https?://\S+")
+_URL_HOST = re.compile(r"https?://((?:[\w-]+\.)*[\w-]+)\.?(?::\d*)?(?=$|[/?#])")
+_URL_MARKS = re.compile(r"[<>`\\*|]|~~|\]\(|&#?\w+;")
+_URL_CUT = "?!.,:;*_~'\""
+_BEFORE_URL = "(*_~\"'>|\u201c\u2018\u2014\u2013"
+_AFTER_URL = re.compile(r"[?!.,:;*_~)]*(?=[\s<]|$)")
 
 
 def _sha_case(content):
     if _SHA_RE.fullmatch(content) and any(c.isdigit() for c in content) and any(c.isalpha() for c in content):
         return "lower" if content.islower() else "upper"
     return None
+
+
+def _link_texts(text):
+    if "[" not in text:
+        return []
+    return _merge([(a, b) for a, b in _brackets(text) if text[b:b + 1] in ("(", "[")])
+
+
+def _bare_url(text, start, end, content, linked):
+    host = _URL_HOST.match(content)
+    if not host or "_" in "".join(host.group(1).split(".")[-2:]) or _URL_MARKS.search(content) or content[-1] in _URL_CUT:
+        return False
+    if content.count("(") != content.count(")") or content.count("[") != content.count("]"):
+        return False
+    before = text[start - 1:start]
+    if before and not (before.isspace() or before in _BEFORE_URL):
+        return False
+    if not (_AFTER_URL.match(text, end) or before == "|" == text[end:end + 1]):
+        return False
+    i = bisect.bisect_right(linked, [start]) - 1
+    return i < 0 or end > linked[i][1]
 
 
 def _mask_code(line):
@@ -1258,11 +1285,12 @@ def _rule_code_spans(outside):
     for no, line in outside:
         if "`" not in line:
             continue
+        linked = _link_texts(line)
         for a, b in _code_spans(line):
             s = line[a:b]
             k = len(s) - len(s.lstrip("`"))
             content = s[k:len(s) - k].strip()
-            if "http://" in content or "https://" in content:
+            if _bare_url(line, a, b, content, linked) if _ONE_URL.fullmatch(content) else "http://" in content or "https://" in content:
                 out.append(Problem(no, "", "url-in-code", "a URL belongs outside backticks so it becomes a link"))
             case = _sha_case(content)
             if case == "lower":
@@ -2117,6 +2145,7 @@ def _shield(text, code=True, quotes=True):
 
 def _unwrap(text):
     shield = _shield(text, code=False)
+    linked = _link_texts(text)
     found = []
     for s, e in _code_spans(text):
         if shield[s] == "\x00":
@@ -2124,7 +2153,7 @@ def _unwrap(text):
         span = text[s:e]
         k = len(span) - len(span.lstrip("`"))
         content = span[k:len(span) - k].strip()
-        if _sha_case(content) == "lower" or re.fullmatch(r"https?://\S+", content):
+        if _sha_case(content) == "lower" or _ONE_URL.fullmatch(content) and _bare_url(text, s, e, content, linked):
             found.append((s, e, content))
     out, pos = [], 0
     for s, e, content in found:
