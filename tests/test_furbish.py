@@ -944,6 +944,31 @@ class TestCheckDetails(unittest.TestCase):
         for d, n in (("<details>\n<summary>x</summary> **bold**\n</details>\n", 2), ("<summary>x</summary>\n> </details>\n", 1), ("> <summary>x</summary>\n> > </details>\n", 1), ("<details>\n<summary>x</summary>\nText </details>\n", 2)):
             self.assertEqual([x for x in probs(d) if x[0] == n], [(n, "details-blank")], d)
 
+    def test_no_blank_line_goes_into_a_log_opened_on_a_tag_line(self):
+        log = "__init__ ran\n# not a heading\n"
+        for tag in ("pre", "PRE", "script", "style", "textarea"):
+            for d in (f"<details><{tag}>\n{log}</{tag}></details>\n",
+                      f"<details><summary>x</summary><{tag}>\n{log}</{tag}></details>\n",
+                      f"<details>\n<summary>x</summary><{tag}>\n{log}</{tag}>\n</details>\n",
+                      f"<details>\n<summary>x</summary>\n\nBody.\n\n</details><{tag}>\n{log}</{tag}>\n",
+                      f"<details>\n<div><{tag}>\n{log}</{tag}></div>\n</details>\n",
+                      f"<details><{tag} class=a>\n<code>\n{log}</code>\n</{tag}></details>\n",
+                      f"<details><summary>x</summary><{tag}>\n<summary>y</summary>\n{log}</details>\n{log}</{tag}></details>\n",
+                      f"<details>\nRun: <{tag}>\n{log}</{tag}>\n</details>\n"):
+                lines = d.rstrip("\n").split("\n")
+                listed = "".join(("- " if i == 0 else "  ") + l + "\n" for i, l in enumerate(lines))
+                inner = "- item\n\n" + "".join("  " + l + "\n" for l in lines)
+                quoted = "".join("> " + l + "\n" for l in lines)
+                for x in (d, d.replace("\n", "\r\n"), listed, inner, quoted):
+                    self.assertEqual([p for p in probs(x) if p[1] == "details-blank"], [], x)
+                    self.assertEqual(fx(x), x, x)
+
+    def test_a_fold_after_a_log_opened_on_a_tag_line_is_still_checked(self):
+        for before in ("<details><pre>\nlog\n</pre></details>\n\n", "<details><pre>x</pre></details>\n\n", "Use <pre> for logs.\n\n", "<!-- c --><pre>\n", "<details><pre>\nlog\n\n", "<prefix>\n"):
+            d = before + "<details>\n<summary>x</summary>\n**bold**\n</details>\n"
+            n = before.count("\n")
+            self.assertIn((n + 2, "details-blank"), probs(d), before)
+
     def fixed_once(self, d, expected):
         once = fx(d)
         self.assertEqual(once, expected, d)

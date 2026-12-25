@@ -14,6 +14,7 @@ _HTML_RAW = re.compile(r" {0,3}<(?:script|pre|textarea|style)(?:[ \t>]|$)", re.I
 _HTML_RAW_WORD = re.compile(r"<(?:script|pre|textarea|style)", re.I)
 _MARKS = re.compile(r"[ \t]*((?:>[ \t]*)+)")
 _HTML_RAW_END = re.compile(r"</(?:script|pre|textarea|style)>", re.I)
+_RAW_TAG = re.compile(r"<(/?)(?:script|pre|textarea|style)(?=[\s/>]|$)", re.I)
 _HTML_BLOCK = re.compile(r" {0,3}</?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|section|source|title|summary|table|tbody|td|tfoot|th|thead|tr|track|ul)(?:[ \t>]|/>|$)", re.I)
 _HTML_TAG_LINE = re.compile(r" {0,3}(?:<[A-Za-z][A-Za-z0-9-]*(?:[ \t]+[A-Za-z_:][A-Za-z0-9:._-]*(?:[ \t]*=[ \t]*(?:[^ \t\x22'=<>`]+|'[^']*'|\x22[^\x22]*\x22))?)*[ \t]*/?>|</[A-Za-z][A-Za-z0-9-]*[ \t]*>)[ \t]*")
 _HEADING = re.compile(r" {0,3}(#{1,6})\s")
@@ -1428,6 +1429,36 @@ def _empty_fold(line, under, depth):
     return not beside or bool(_HTML_ONLY.fullmatch(beside))
 
 
+def _unmarked(line):
+    text = line.removeprefix("\ufeff").lstrip(" \t>")
+    marker = _ITEM.match(text)
+    return text[marker.end():].lstrip(" \t>") if marker else text
+
+
+def _log_lines(lines, raw):
+    found = set()
+    if not any("<" in line and _HTML_RAW_WORD.search(line) for line in lines):
+        return found
+    shown = dict(_outside_code(lines, raw))
+    depth = None
+    for no, line in enumerate(lines, 1):
+        if depth is not None and _blank_under(line, depth):
+            depth = None
+        text = line if depth is not None else _mask_code(shown.get(no, ""))
+        tags = _RAW_TAG.findall(text) if "<" in text else []
+        if tags and tags[-1]:
+            depth = None
+        elif tags and depth is None:
+            start = _unmarked(line)
+            if not start.startswith("<!--") and not _HTML_RAW.match(start):
+                depth = _quote_depth(line)
+                if not start.startswith("<") and no > 1 and "<details" in lines[no - 2].lower():
+                    found.add(no - 1)
+        if depth is not None:
+            found.add(no)
+    return found
+
+
 def _find_gaps(lines, raw, inside):
     gaps, beside = {}, []
     for no, line in _outside_code(lines, raw):
@@ -1454,7 +1485,8 @@ def _find_gaps(lines, raw, inside):
             beside.append(no)
         elif no < len(lines) and _shows_raw(lines[no], depth, column):
             gaps[no] = "details"
-    return gaps, beside
+    logs = _log_lines(lines, raw)
+    return {no: kind for no, kind in gaps.items() if no not in logs}, beside
 
 
 def _details_gaps(lines, footer):
