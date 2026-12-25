@@ -22,7 +22,7 @@ furbish tidies GitHub pull request and issue text before it is posted. It is bui
 
 What each part does is described in [CHANGELOG.md](CHANGELOG.md).
 
-- [x] The reader: finds the sentences in a draft the way GitHub reads it, skipping code, comments, tables, fold titles and the footer, and numbers them S1, S2 and so on. It knows GitHub's HTML blocks, and finds `<pre>`, `<script>`, `<style>` and `<textarea>` inside lists and quotes too. Every command reads a draft the same way.
+- [x] The reader: finds the sentences in a draft the way GitHub reads it, skipping code (in quotes and list items too), comments, tables, fold titles and the footer, and numbers them S1, S2 and so on. It knows GitHub's HTML blocks, and finds `<pre>`, `<script>`, `<style>` and `<textarea>` inside lists and quotes too. Every command reads a draft the same way.
 - [x] Config: rules per repo, and per kind of post inside a repo, in one file ([CONFIG.md](CONFIG.md)). A mistake names the file and the setting.
 - [x] `check`: prints only the problems. It covers length, reading grade, shas and links in backticks, blank lines in and after folds, text beside a fold's tags, comments and fold titles that never close, loose licence names (but not in a web address, a file name or a server version such as `Apache 2.4`, and `Apache 2` only beside a licence word), @ mentions, the TL;DR, the footer, and banned or private words.
 - [x] Outside checkers: Vale, Harper, or any tool that prints one problem per line. Each is stopped after 60 seconds, or after 64 MB of normal output or of error output.
@@ -40,14 +40,12 @@ What each part does is described in [CHANGELOG.md](CHANGELOG.md).
 
 ## Known gaps
 
-Things furbish gets wrong or doesn't check yet. The likeliest ones to meet come first. None of them makes furbish crash. A few can change what a post says or shows: `fix` can add blank lines inside a code example, take backticks off text that should keep them or, with word swaps on, drop a word you needed, and `set` can drop a link. Run those two without `--write` first, and read the change.
+Things furbish gets wrong or doesn't check yet. The likeliest ones to meet come first. None of them makes furbish crash. A few can change what a post says or shows: `fix` can take backticks off text that should keep them or, with word swaps on, drop a word you needed, and `set` can drop a link. Run those two without `--write` first, and read the change.
 
-- [ ] Code in a quote, or fenced four spaces deep under a numbered step, is read as prose: an `@decorator` line there is flagged as a mention.
 - [ ] Any hex with a digit and a letter counts as a commit id: a container id such as `3f4e5a6b7c8d` is flagged, and `fix` takes its backticks off.
 - [ ] `set` can drop a link: "See [the guide](https://example.com/guide) for the 3 steps." can become "See the 3 steps."
 - [ ] `check --post` grades the log inside a `<pre>`: a short Python traceback can read as grade 26.
 - [ ] The licence rule flags a badge's picture text, as in `[![License: GPL v3](badge.svg)](LICENSE)`. It also misses a name beside one it does not know: `Fancy/GPLv2` reads as a folder.
-- [ ] A code fence that starts on a list item's own line, as in ``1. ```sh``, is not read as one. After the command and the closing fence, a later `@someone` is not flagged. A fold shown as an example in such a fence is checked as a real one, and `fix` adds blank lines to the code.
 - [ ] Plain HTML right under `</details>`, such as `<sub>Tested on two PCs.</sub>`, is flagged although it holds no Markdown.
 - [ ] `split` can offer a cut that makes no sense: "pages 3 - 5 of the report" is cut into "pages 3." and "5 of the report".
 - [ ] A `<div>` that opens on a list item's own line is not seen as an HTML block: `fix` takes the backticks off a commit sha inside it, although that text shows as it is written.
@@ -57,6 +55,8 @@ Things furbish gets wrong or doesn't check yet. The likeliest ones to meet come 
 - [ ] `fix` can need two runs when a list item with its own fold sits right under a `</details>` or `</summary>` line: it is not a list until the first blank line goes in.
 - [ ] A `<!--` in the middle of a line that never closes hides a later `@someone` from the mention rule, though GitHub shows it.
 - [ ] Two kinds of open comment are missed: a `<!--` in the middle of a line inside an HTML block, and one that Markdown cuts short, such as a comment with a blank line in it right under `</details>`, with another blank line after it. Both can hide the rest of the post.
+- [ ] Indented code right under a heading, or right after a list or quote with no blank line between, is read as prose.
+- [ ] `<!-->` is a whole, empty comment, but furbish takes it for one that is still open and checks little of what follows.
 - [ ] "Fig. 3" ends a sentence, so "See Fig. 3 for more." is read as two.
 - [ ] Speed: on the worst made-up 262 KB drafts found, `fix` takes about 1.3 s of CPU time, `check --post` 1 s, `split` 0.9 s and `set` 0.8 s, with every word list and most other rules on. An ordinary draft of that size takes a quarter of a second or less (Python 3.14 on a fast desktop, 25 December 2026).
 

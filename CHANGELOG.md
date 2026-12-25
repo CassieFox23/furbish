@@ -20,6 +20,7 @@ Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Code in a quote, and code in a list item or numbered step, is read as code: fenced or indented, at any depth, and with the fence on the item's own line. Before, an `@decorator` there was flagged as a mention, and `fix` could add blank lines to a fold shown as an example. Sentence numbers can shift in a draft that has such code.
 - Text below a comment line right after `</details>` is now reported, and `fix` adds the blank line it needs.
 
 ## 0.1.0 - 2026-12-25

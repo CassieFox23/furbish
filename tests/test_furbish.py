@@ -91,6 +91,43 @@ class TestReadProse(unittest.TestCase):
         self.assertEqual(texts(d), ["What changed", "Added the reader", "Fixed the tests.", "Quoted line here.", "First step", "Second step"])
         self.assertEqual(lines(d), [1, 3, 4, 6, 8, 9])
 
+    CODE = (
+        "1. Step:\n\n    ```py\n    @decorator\n    def f(): pass\n    ```\n", "> ```py\n> @lru_cache\n> ```\n", "- a\n  - b\n\n    ```\n    @x\n\n    @y\n    ```\n",
+        ">     @x\n", "> Text.\n>\n>     @x\n>     @y\n", "1. ```sh\n   npm install @scope/pkg\n   ```\n", "- item\n\n      @x\n\n      @y\n", "1.\tStep:\n\n\t```\n\t@x\n\t```\n",
+        "> 1. a\n>\n>    ~~~\n>    @y\n>    ~~~\n", "> > ```\n> > @y\n> > ```\n", "10. a\n\n    ```\n    @y\n    ```\n", "1. a\n\n   > ```\n   > @y\n   > ```\n",
+        "- ```\n  Fixed in `abc1234`. Thanks @x.\n  ```\n", "> ```\n> <pre>\n> @x\n> ```\n",
+    )
+
+    def test_code_in_quotes_and_list_items_is_not_prose(self):
+        for d in self.CODE:
+            for nl in ("\n", "\r\n"):
+                self.assertEqual(probs(d.replace("\n", nl)), [], d)
+                self.assertEqual(fx(d.replace("\n", nl)), d.replace("\n", nl), d)
+                self.assertFalse([t for t in texts(d.replace("\n", nl)) if t not in ("Step:", "Text.", "a", "b", "item")], d)
+            after = d + "\nFixed in `abc1234`, thanks @someone.\n"
+            n = after.count("\n")
+            self.assertEqual(sorted(probs(after)), [(n, "mention"), (n, "sha")], d)
+            self.assertEqual(fx(after), d + "\nFixed in abc1234, thanks @someone.\n", d)
+
+    def test_code_in_a_quote_or_list_item_ends_with_it(self):
+        for d, n in (("> ```\n> @x\n\nThanks @someone.\n", 4), ("> ```\n> @x\nThanks @someone.\n", 3), ("- ```\n  @x\n\nThanks @someone.\n", 4), ("1. a\n\n    ```\n    @x\n2. Thanks @someone.\n", 5), ("> > ```\n> > @x\n> Thanks @someone.\n", 3), ("1. ```\n    ```\n    Thanks @someone.\n", 3), ("- b\n    ```\n>   Thanks @someone.\n", 3), ("    - ```\n    @x\n\nThanks @someone.\n", 4)):
+            self.assertEqual(probs(d), [(n, "mention")], d)
+
+    def test_text_that_is_only_indented_deep_is_still_prose(self):
+        for d, n in (("- item\n      thanks @x\n", 2), ("> text\n>     thanks @x\n", 2), ("- a\n\n    thanks @x\n", 3), ("1. a\n\n   thanks @x\n", 3), ("> > text\n>     thanks @x\n", 2), ("- a\n  - b\n\n    thanks @x\n", 4), ("- a\n  - b\n    - thanks @x\n", 3), ("> - a\n>\n>   thanks @x\n", 3), ("> a\nb\n>     thanks @x\n", 3)):
+            self.assertEqual(probs(d), [(n, "mention")], d)
+
+    def test_a_fold_shown_in_a_listed_fence_is_not_a_fold(self):
+        for d in ("1. ```html\n   <details>\n   <summary>x</summary>\n   Body\n   </details>\n   text\n   ```\n", "> ```html\n> <details>\n> <summary>x\n> <!-- open\n> ```\n", "1. a\n\n    ```\n    <details>\n    Body\n    <!--\n    ```\n"):
+            self.assertEqual(probs(d + "\nMore.\n"), [], d)
+            self.assertEqual(fx(d + "\nMore.\n"), d + "\nMore.\n", d)
+
+    def test_code_in_quotes_and_lists_stays_fast(self):
+        for d in ("> ```\n> @x\n> ```\n" * 15000, "- a\n\n      @x\n\n" * 16000, "1. ```\n   x\n   ```\n" * 13000, "> " * 60000 + "```\n" + ">     x\n" * 16000, "- " * 60000 + "```\n" + "      x\n" * 17000, "> ```\n" * 43000, "\t- ```\n\t  x\n" * 23000):
+            t = time.process_time()
+            furbish.check(d, None, True)
+            self.assertLess(time.process_time() - t, 2.0, d[:14])
+
     def test_abbreviations_versions_and_decimals_do_not_split(self):
         d = "Use e.g. the new flag, i.e. this one. Version 1.2.3 is out. It costs 3.14 units."
         self.assertEqual(texts(d), ["Use e.g. the new flag, i.e. this one.", "Version 1.2.3 is out.", "It costs 3.14 units."])

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import argparse, bisect, json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time, tomllib
+import argparse, bisect, functools, json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time, tomllib
 from collections import Counter, namedtuple
 
 __version__ = "0.1.0"
@@ -30,6 +30,7 @@ _ITEM = re.compile(r"\s*(?:[-*+]|\d+[.)])[ \t]+")
 _CLOSE_DETAILS = re.compile(r"</details>", re.I)
 _OPEN_DETAILS = re.compile(r"<details(?=[ \t>/]|$)", re.I)
 _TITLE_TAG = re.compile(r"<summary(?=[ \t>/]|$)|</summary>|</details>", re.I)
+_BOX_MARK = re.compile(r"[ \t]*(?:>|[-*+][ \t]|\d+[.)][ \t])")
 _QUOTE = re.compile(r"[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?((?:>[ \t]*)+)")
 _SPACES = re.compile(r"\s+")
 _STOPS = re.compile(r"[.!?]")
@@ -128,6 +129,10 @@ class _IndentedCode:
             self.prev = "quote" if stripped[0] == ">" else "text"
         return False
 
+    def hold(self, line):
+        self.prev = "quote" if line.lstrip()[:1] == ">" else "list"
+        self.blank = self.code = False
+
 
 def _raw_part(blocks, cur, no, line, base, footer):
     stripped = line.strip()
@@ -148,12 +153,28 @@ def _marks(line):
 
 
 def _boxed_starts(lines):
-    found = {}
     if not any("<" in line and _HTML_RAW_WORD.search(line) for line in lines):
-        return found
+        return {}
+    return _walk_boxes(lines)[0]
+
+
+def _boxed_code(lines):
+    return _boxed_code_lines(tuple(lines))
+
+
+@functools.lru_cache(maxsize=4)
+def _boxed_code_lines(lines):
+    if not any(_BOX_MARK.match(line) for line in lines):
+        return frozenset()
+    return frozenset(_walk_boxes([line.expandtabs(4) if "\t" in line else line for line in lines])[1])
+
+
+def _walk_boxes(lines):
+    found, code = {}, set()
     box = fence = None
-    comment = top = tags = False
-    items, level = [], 0
+    comment = top = tags = deep = False
+    blank = True
+    items, level, lazy = [], 0, 0
     for no, line in enumerate(lines, 1):
         if no == 1:
             line = line.removeprefix("\ufeff")
@@ -172,8 +193,11 @@ def _boxed_starts(lines):
         body = _unquote(line, depth)
         indent = len(body) - len(body.lstrip(" "))
         if fence:
-            if depth >= fence[1] and (not body.strip() or indent >= fence[2]):
-                if _fence_close(body[fence[2]:], *fence[0]):
+            inner = _unquote(line, fence[1])
+            if depth >= fence[1] and (not inner.strip() or len(inner) - len(inner.lstrip(" ")) >= fence[2]):
+                if fence[1] or fence[2]:
+                    code.add(no)
+                if _fence_close(inner[fence[2]:], *fence[0]):
                     fence = None
                 continue
             fence = None
@@ -181,13 +205,24 @@ def _boxed_starts(lines):
             comment = "-->" not in body
             continue
         if depth != level:
-            items, level, tags = [], depth, False
+            if depth > level:
+                blank = blank or depth > lazy
+            elif not blank:
+                lazy = max(lazy, level)
+            items, level, tags, deep = [], depth, False, False
         if not body.strip():
-            tags = False
+            tags, blank, lazy = False, True, 0
             continue
         while items and indent < items[-1]:
             items.pop()
             tags = False
+        column = items[-1] if items else 0
+        deep = (blank or deep) and not tags and indent - column >= 4
+        blank = False
+        if deep:
+            if depth or column:
+                code.add(no)
+            continue
         marker = None if tags else _ITEM.match(body)
         if marker:
             items.append(marker.end())
@@ -201,6 +236,8 @@ def _boxed_starts(lines):
             opened = _fence_open(rest)
             if opened:
                 fence = (opened, depth, column)
+                if depth or column:
+                    code.add(no)
                 continue
             if _HTML_RAW.match(rest) and (not depth or len(line) - len(line.lstrip(" ")) <= 3 + column):
                 ended = _HTML_RAW_END.search(rest)
@@ -215,12 +252,13 @@ def _boxed_starts(lines):
             tags = True
         else:
             comment = _comments(rest)[1]
-    return found
+    return found, code
 
 
 def _blocks(lines, footer, raw=True, spans=None, inside=None):
     blocks = []
     starts = _boxed_starts(lines) if raw else {}
+    held = _boxed_code(lines)
     box = None
     cur = None
     fence = None
@@ -274,6 +312,10 @@ def _blocks(lines, footer, raw=True, spans=None, inside=None):
             comment = False
             line = line[end + 3:]
             base += end + 3
+        if no in held:
+            icode.hold(line)
+            cur = None
+            continue
         if footer and re.search(footer, line):
             cur = None
             continue
@@ -999,6 +1041,7 @@ def _outside_code(lines, skip=frozenset()):
     fence = None
     comment = False
     icode = _IndentedCode()
+    held = _boxed_code(lines)
     for no, line in enumerate(lines, 1):
         if no in skip:
             continue
@@ -1014,6 +1057,9 @@ def _outside_code(lines, skip=frozenset()):
                 continue
             comment = False
             line = line[end + 3:]
+        if no in held:
+            icode.hold(line)
+            continue
         fo = _fence_open(line)
         if fo:
             fence = fo
