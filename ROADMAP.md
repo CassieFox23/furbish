@@ -58,8 +58,18 @@ Things furbish gets wrong or doesn't check yet. None of them crashes or loses te
 - [ ] `check --post` grades the log inside a `<pre>`: a short Python traceback can read as grade 26.
 - [ ] `fix` says nothing about a gap it leaves alone, such as under the summary of a fold indented four spaces in a nested list.
 - [ ] When `fix` refuses because a change would alter how the draft is built, it names no line, as with an indented stack trace right under `</summary>`.
-- [ ] `fix` can need two runs when a list item with its own fold sits right under a stray `</details>`: it is not a list until the first blank line goes in.
+- [ ] `fix` can need two runs when a list item with its own fold sits right under a `</details>` or `</summary>` line: it is not a list until the first blank line goes in.
 - [ ] A licence name furbish does not know hides the other one in a slash pair: `Fancy/GPLv2` reads as a folder.
+- [ ] `check --post` calls some short plain sentences too hard: "Updated the documentation." reads as grade 16.
+- [ ] A command in backticks that holds a URL is flagged and nothing clears it: ``Run `git clone https://example.com/widget.git` first.``
+- [ ] Code in a quote, or fenced four spaces deep under a numbered step, is read as prose: an `@decorator` line there is flagged as a mention.
+- [ ] Any hex with a digit and a letter is called a commit sha: a container id such as `3f4e5a6b7c8d` is flagged, and `fix` takes its backticks off.
+- [ ] The web server's name is flagged as a licence: "We run this behind Apache 2 on the staging box."
+- [ ] A config with repo profiles and no `default_repo` checks none of their rules without `--repo`, and says nothing: a `private` path passes.
+- [ ] `set` lets a link go: "See [the guide](https://example.com/guide) for the 3 steps." can become "See the 3 steps."
+- [ ] `split` can offer a cut that makes no sense: "pages 3 - 5 of the report" is cut into "pages 3." and "5 of the report".
+- [ ] A `<!--` in the middle of a line that never closes hides a later `@someone` from the mention rule, though GitHub likely shows it.
+- [ ] "Fig. 3" ends a sentence, so "See Fig. 3 for more." is read as two.
 
 ## Ideas, not decided
 
