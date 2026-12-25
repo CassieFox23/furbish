@@ -2582,6 +2582,21 @@ class TestSetGuards(unittest.TestCase):
         self.refuse(d, "S1", "It took 1 or 2 seconds.", None, "12")
         self.assertEqual(self.allow(d, "S1", "Twelve is 12 s."), "Twelve is 12 s. Next one.\n")
 
+    def test_a_minus_sign_is_part_of_the_number(self):
+        for old, new in (
+            ("The call returns -1.", "The call returns 1."), ("The call returns 1.", "The call returns -1."), ("The offset is -5 on ARM.", "The offset is 5 on ARM."),
+            ("It moved by \u22125 points.", "It moved by 5 points."), ("Pass (-2) here.", "Pass (2) here."), ("Set x=-3 here.", "Set x=3 here."), ("Read item [-1] here.", "Read item [1] here."),
+        ):
+            with self.assertRaises(furbish.Refused, msg=old):
+                furbish.set_sentence(old + "\n", "S1", new)
+
+    def test_a_hyphen_that_is_not_a_minus_sign_is_not_part_of_the_number(self):
+        for old, new in (
+            ("Read pages 3-5 today.", "Read pages 3 to 5 today."), ("Due on 2026-12-25 here.", "Due in 2026, month 12, day 25."), ("The x-1 case fails.", "Case 1 of x fails."),
+            ("Use utf-8 here.", "Use UTF 8 here."), ("We need - 5 of them.", "We need 5 of them."), ("- Item 4 is done.", "Item 4 is done."), ("It returns -1 now.", "It now returns \u22121."),
+        ):
+            furbish.set_sentence(old + "\n", "S1", new)
+
     def test_numbers_with_points_and_commas_are_one_number(self):
         d = "It ran 3.5 times in 1,000 tries.\n"
         self.refuse(d, "S1", "It ran 35 times in 1,000 tries.", None, "3.5")

@@ -2013,7 +2013,7 @@ def run_external(entries, draft_path, timeout=EXTERNAL_TIMEOUT, cap=EXTERNAL_MAX
 
 _ID = re.compile(r"[Ss]([0-9]{1,9})")
 _SHA_TOKEN = re.compile(r"(?<![0-9A-Za-z])[0-9a-fA-F]{7,40}(?![0-9A-Za-z])")
-_NUMBER = re.compile(r"\d+(?:[.,:/]\d+)*")
+_NUMBER = re.compile(r"(?:(?<![\w)}.+\-\u2212\]])[-\u2212])?\d+(?:[.,:/]\d+)*")
 _TAG_NAME = re.compile(r"(?<=<)/?[A-Za-z][A-Za-z0-9]*(?=[\s>/])")
 _WORD = re.compile(r"[a-z]+(?:['\u2019\u02bc][a-z]+)*")
 _APOSTROPHE = re.compile(r"['\u2019\u02bc]")
@@ -2061,10 +2061,11 @@ def _lost(old, new):
             out.append(f"the new sentence drops the commit sha {sha}")
     old = _edit(old, spans, lambda t: " ")
     new = _edit(new, _sha_spans(new), lambda t: " ")
-    kept = Counter(n.replace(",", "") for n in _NUMBER.findall(new))
+    bare = lambda n: n.replace(",", "").replace("\u2212", "-")
+    kept = Counter(bare(n) for n in _NUMBER.findall(new))
     olds = {}
     for num in _NUMBER.findall(old):
-        olds.setdefault(num.replace(",", ""), [num, 0])[1] += 1
+        olds.setdefault(bare(num), [num, 0])[1] += 1
     for key, (num, n) in olds.items():
         if kept[key] < n:
             out.append(f"the new sentence drops the number {num}")
