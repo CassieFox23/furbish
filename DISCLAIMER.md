@@ -6,4 +6,4 @@ Each project has its own rules on AI-assisted posts. Check them before you post,
 
 `--write` changes your draft in place and keeps no backup. Keep your own copy of a draft that matters, or look at the diff first, which is what you get without `--write`.
 
-furbish is GPL-3.0 and comes with no warranty. You decide what to post, and you own what you post.
+furbish is GPL-3.0-only and comes with no warranty. You decide what to post, and you own what you post.

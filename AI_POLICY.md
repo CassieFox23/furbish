@@ -9,7 +9,7 @@ AI tools are welcome in furbish. The project is built with them: nearly every co
 - **Only the owner signs.** The owner fills in the "Human owner" part of the pull request template. An agent leaves it for its person and never ticks it on their behalf.
 - **Reports come from real runs.** A wrong-flag report or a bug report carries furbish's actual output from your own run. Don't send a write-up of a problem you haven't seen happen. Security reports go through [SECURITY.md](SECURITY.md), checked by a person first.
 - **No agent posts on its own.** An issue, pull request or comment an agent writes goes out under its owner's name, checked by them first, every claim included.
-- **You can give it.** Opening a pull request means you have the right to submit the change under the GPL-3.0, like the rest of the project.
+- **You can give it.** Opening a pull request means you have the right to submit the change under GPL-3.0-only, like the rest of the project.
 
 ## For AI agents
 

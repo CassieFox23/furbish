@@ -14,7 +14,7 @@ furbish tidies GitHub pull request and issue text before it is posted. It is bui
 ## Rules for anything new
 
 - a test on a made-up draft, never a real post
-- a 262 KB draft, GitHub's comment ceiling, still checks in under 1 second
+- a 262 KB draft, GitHub's comment ceiling, still checks in under 1 second. That is 65,536 characters of 4 bytes each; `check` itself flags a draft over 65,536 bytes, to be safe
 - anything furbish prints makes sense to someone who has never seen it
 - a word list comes with its licence, read before anything is copied
 

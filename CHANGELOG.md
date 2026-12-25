@@ -71,3 +71,4 @@ Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - With `word_swaps` on, `fix` no longer slows to a crawl on a long paragraph with no full stop and many swaps in it: 262 KB took minutes and now takes under a second.
 - `set` counts a minus sign as part of its number, so `-1` can no longer become `1`. A hyphen in `3-5`, `2026-12-25` or `x-1` is not a minus sign.
 - `fix` is about a quarter faster on a 262 KB draft made of thousands of one-line shas, measured on one machine. New tests pin the grade limit and "e.g." before a capital, and the slowest `fix` timing test counts CPU time.
+- Docs: `CONFIG.md` has a hunspell example and its profile paragraphs in order, the licence is written `GPL-3.0-only` everywhere, and `--kind` help gives `release` as its example, as `CONFIG.md` does.

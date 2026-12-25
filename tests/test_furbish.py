@@ -4182,7 +4182,7 @@ class TestKindCli(ConfigCase):
             r = self.run_cli(cmd, "--help")
             self.assertEqual(r.returncode, 0, cmd)
             self.assertIn("--kind", r.stdout, cmd)
-            self.assertIn("a kind inside the repo profile, such as tracker; it overrides only the keys it names", " ".join(r.stdout.split()), cmd)
+            self.assertIn("a kind inside the repo profile, such as release; it overrides only the keys it names", " ".join(r.stdout.split()), cmd)
 
 
 if __name__ == "__main__":

@@ -23,6 +23,6 @@ A change is ready when:
 
 Some pull requests won't fit. When that happens you'll get a no with a reason, not silence. A pause is fine too.
 
-By contributing you agree your work is released under the GPL-3.0, the same as the rest of the project.
+By contributing you agree your work is released under GPL-3.0-only, the same as the rest of the project.
 
 Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
