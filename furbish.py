@@ -2,7 +2,7 @@
 import argparse, bisect, json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time, tomllib
 from collections import Counter, namedtuple
 
-__version__ = "0.1.0.dev0"
+__version__ = "0.1.0"
 
 Sentence = namedtuple("Sentence", "id line text")
 Located = namedtuple("Located", "sentence where kind level heading under span")
