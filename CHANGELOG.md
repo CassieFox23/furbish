@@ -9,6 +9,7 @@ Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `check` reports a comment that starts a line with `<!--` and never closes. GitHub hides everything after it.
 - `check` reports a `<summary>` that never closes. The text after it becomes part of the title.
 - `check` reports text on the same line as a `<details>` that has no summary there. It would not be formatted.
+- A config with rules for repos, but no repo picked, now gets a one-line note on stderr. Before, those rules were skipped in silence. The exit code is the same.
 
 ### Changed
 

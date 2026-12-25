@@ -480,6 +480,22 @@ class TestGenericProfile(ConfigCase):
         self.assertIsNone(furbish.generic_note(self.load('[repo."a/b"]\n'), "x/y"))
         self.assertIsNone(furbish.generic_note(None, "x/y"))
 
+    def test_a_config_with_rules_for_repos_and_none_picked_says_so(self):
+        c = self.load('[repo."a/b"]\nprivate = ["secret-host"]\n')
+        self.assertIn("--repo", furbish.generic_note(c, None))
+        self.assertIsNone(furbish.generic_note(c, "a/b"))
+        self.assertIsNone(furbish.generic_note(self.load(""), None))
+        self.assertIsNone(furbish.generic_note(None, None))
+        self.assertIsNone(furbish.generic_note(self.load('default_repo = "a/b"\n[repo."a/b"]\n'), None))
+        env = {"FURBISH_CONFIG": self.write('[repo."a/b"]\nprivate = ["secret-host"]\n'), "HOME": self.tmp, "PATH": "/usr/bin:/bin"}
+        draft = self.write("It ran on secret-host.\n", "draft.md")
+        for cmd in ("check", "fix", "split"):
+            r = subprocess.run([sys.executable, "-I", SCRIPT, cmd, draft], capture_output=True, text=True, env=env)
+            self.assertEqual((r.returncode, r.stdout), (0, ""), cmd)
+            self.assertEqual(r.stderr, "furbish: the config file has rules for some repos, but no repo was picked, so none of them were used; pick one with --repo OWNER/NAME, or set default_repo in the config\n", cmd)
+        r = subprocess.run([sys.executable, "-I", SCRIPT, "check", draft, "--repo", "a/b"], capture_output=True, text=True, env=env)
+        self.assertEqual((r.returncode, r.stderr), (1, ""))
+
     def test_check_on_a_repo_with_no_profile_uses_the_generic_rules_and_says_so(self):
         cfg = self.write('default_repo = "a/b"\n' + self.BOTH)
         draft = self.write("Say it plain. Say one thing.\n", "draft.md")

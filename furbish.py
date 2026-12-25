@@ -919,6 +919,8 @@ def pick_profile(config, repo, kind=None):
 
 
 def generic_note(config, repo):
+    if config is not None and repo is None and config["repo"] and config.get("default_repo") is None and config.get("generic") is None:
+        return "the config file has rules for some repos, but no repo was picked, so none of them were used; pick one with --repo OWNER/NAME, or set default_repo in the config"
     if config is None or repo is None or repo in config["repo"] or config.get("generic") is None:
         return None
     return f"the config file has no profile for {repo}, so its generic profile is used"

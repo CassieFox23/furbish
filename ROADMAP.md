@@ -44,7 +44,6 @@ Things furbish gets wrong or doesn't check yet. The likeliest ones to meet come 
 
 - [ ] Code in a quote, or fenced four spaces deep under a numbered step, is read as prose: an `@decorator` line there is flagged as a mention.
 - [ ] Any hex with a digit and a letter counts as a commit id: a container id such as `3f4e5a6b7c8d` is flagged, and `fix` takes its backticks off.
-- [ ] A config with repo profiles and no `default_repo` checks none of their rules without `--repo`, and says nothing: a `private` path passes.
 - [ ] `set` can drop a link: "See [the guide](https://example.com/guide) for the 3 steps." can become "See the 3 steps."
 - [ ] `check --post` grades the log inside a `<pre>`: a short Python traceback can read as grade 26.
 - [ ] The licence rule flags a badge's picture text, as in `[![License: GPL v3](badge.svg)](LICENSE)`. It also misses a name beside one it does not know: `Fancy/GPLv2` reads as a folder.
