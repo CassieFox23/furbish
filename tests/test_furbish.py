@@ -1002,6 +1002,13 @@ class TestCheckDetails(unittest.TestCase):
             self.assertEqual(probs(d), [], d)
             self.assertEqual(fx("Fixed in `abc1234`.\n\n" + d), "Fixed in abc1234.\n\n" + d, d)
 
+    def test_a_blank_line_in_a_listed_log_ends_the_sentence_as_it_does_at_the_margin(self):
+        log = ["<pre>", "The job ran on the main branch", "", "It read the list and made the file", "", "It sent the file to the test box", "</pre>"]
+        want = ["The job ran on the main branch", "It read the list and made the file", "It sent the file to the test box"]
+        self.assertEqual(texts("\n".join(log) + "\n"), want)
+        self.assertEqual(texts("- log:\n\n" + "".join(("  " + l).rstrip() + "\n" for l in log)), ["log:"] + want)
+        self.assertEqual(texts("".join(("> " + l).rstrip(" ") + "\n" for l in log)), want)
+
     def fixed_once(self, d, expected):
         once = fx(d)
         self.assertEqual(once, expected, d)

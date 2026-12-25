@@ -239,7 +239,9 @@ def _blocks(lines, footer, raw=True, spans=None, inside=None):
             if _marks(line) >= depth and (not body.strip() or len(body) - len(body.lstrip(" ")) >= column):
                 if spans is not None:
                     spans.add(no)
-                if body.strip():
+                if not body.strip():
+                    cur = None
+                else:
                     cur = _raw_part(blocks, cur, no, body, base + len(line) - len(body), footer)
                 if _HTML_RAW_END.search(body):
                     box = cur = None
