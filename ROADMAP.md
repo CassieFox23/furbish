@@ -36,7 +36,7 @@ What each part does is described in [CHANGELOG.md](CHANGELOG.md).
 ## Next
 
 - [x] A fresh blind review on Fable 5.2 before the first release. It ran on 25 December 2026. Its findings were fixed or are under Known gaps.
-- [ ] The first release, v0.1.0: the version and its test, a dated CHANGELOG section and release notes, then the tag and a GitHub release.
+- [x] The first release, v0.1.0, on 25 December 2026: the version and its test, a dated CHANGELOG section and release notes, then the tag and a GitHub release.
 
 ## Known gaps
 
