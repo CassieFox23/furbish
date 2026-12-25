@@ -1594,6 +1594,19 @@ class TestCheckCli(ConfigCase):
         e.update(extra)
         return e
 
+    def test_output_that_the_terminal_cannot_show_is_escaped_and_does_not_crash(self):
+        old = lambda *args: subprocess.run([sys.executable, SCRIPT, *args], capture_output=True, env=self.env(PYTHONIOENCODING="cp1252", PYTHONDONTWRITEBYTECODE="1"))
+        hard = "Unquestionably, the implementation's architectural characteristics necessitate comprehensive reconsideration \U0001F642.\n"
+        r = old("check", "--post", "--text", self.draft(hard))
+        self.assertEqual((r.returncode, r.stderr), (1, b""))
+        self.assertIn(b"\\U0001f642", r.stdout)
+        path = self.draft("Fixed \U0001F642 in `abc1234`.\n")
+        r = old("fix", "--write", path)
+        self.assertEqual((r.returncode, r.stderr), (0, b""))
+        self.assertIn(b"+Fixed \\U0001f642 in abc1234.", r.stdout)
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "Fixed \U0001F642 in abc1234.\n")
+
     def run_check(self, *args, **extra):
         return subprocess.run([sys.executable, "-I", SCRIPT, "check", *args], capture_output=True, text=True, env=self.env(**extra))
 

@@ -2554,6 +2554,7 @@ def _run_split(args):
 
 
 def main():
+    sys.stdout.reconfigure(errors="backslashreplace")
     argv = sys.argv[1:]
     ap = argparse.ArgumentParser(prog="furbish", description="Checks and tidies GitHub PR and issue drafts before they're posted: plain words, house rules, safe fixes. Script-first and offline.")
     ap.add_argument("--version", action="version", version=f"furbish {__version__}")
