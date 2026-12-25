@@ -13,6 +13,7 @@ Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - `check --post` and `split` leave out sentences under eight words, up from three. One long word made a plain sentence such as "Updated the documentation." read as grade 16.
+- A command in backticks may hold a web address, as in `git clone https://example.com/widget.git`. Only an address on its own is flagged.
 
 ### Fixed
 

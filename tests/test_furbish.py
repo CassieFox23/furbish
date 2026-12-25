@@ -864,10 +864,11 @@ class TestUrlShownBare(unittest.TestCase):
             self.assertEqual(fx(d), d.replace("`", ""), span)
             self.assertIn((1, "url-in-code"), probs(d), span)
 
-    def test_a_command_holding_a_url_is_flagged_as_before(self):
-        d = "Run `git clone https://example.com/<name>.git` first.\n"
-        self.assertEqual(probs(d), [(1, "url-in-code")])
-        self.assertEqual(fx(d), d)
+    def test_a_command_holding_a_url_is_left_alone(self):
+        for span in ("`git clone https://example.com/widget.git`", "`git clone https://example.com/<name>.git`", "`curl -L https://example.com/a`", "``echo `curl https://example.com` ``", "`url=https://example.com/a`"):
+            d = "Run " + span + " first.\n"
+            self.assertEqual(probs(d), [], d)
+            self.assertEqual(fx(d), d)
 
     def test_many_urls_on_one_line_stay_fast(self):
         d = "`https://x.y/z` [a](b) " * 11000

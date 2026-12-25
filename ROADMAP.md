@@ -42,7 +42,6 @@ What each part does is described in [CHANGELOG.md](CHANGELOG.md).
 
 Things furbish gets wrong or doesn't check yet. The likeliest ones to meet come first. None of them makes furbish crash. A few can change what a post says or shows: `fix` can add blank lines inside a code example, take backticks off text that should keep them or, with word swaps on, drop a word you needed, and `set` can drop a link. Run those two without `--write` first, and read the change.
 
-- [ ] A command in backticks that holds a URL is flagged and nothing clears it: ``Run `git clone https://example.com/widget.git` first.``
 - [ ] Code in a quote, or fenced four spaces deep under a numbered step, is read as prose: an `@decorator` line there is flagged as a mention.
 - [ ] Any hex with a digit and a letter is called a commit sha: a container id such as `3f4e5a6b7c8d` is flagged, and `fix` takes its backticks off.
 - [ ] A config with repo profiles and no `default_repo` checks none of their rules without `--repo`, and says nothing: a `private` path passes.

@@ -1357,7 +1357,7 @@ def _rule_code_spans(outside):
             s = line[a:b]
             k = len(s) - len(s.lstrip("`"))
             content = s[k:len(s) - k].strip()
-            if _bare_url(line, a, b, content, linked) if _ONE_URL.fullmatch(content) else "http://" in content or "https://" in content:
+            if _ONE_URL.fullmatch(content) and _bare_url(line, a, b, content, linked):
                 out.append(Problem(no, "", "url-in-code", "a URL belongs outside backticks so it becomes a link"))
             case = _sha_case(content)
             if case == "lower":
