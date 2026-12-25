@@ -1561,6 +1561,24 @@ class TestSwapsKeepTheMeaning(unittest.TestCase):
             self.assertEqual(fx(old + "\n", self.P), new + "\n", old)
 
 
+class TestSwapTiming(unittest.TestCase):
+    def test_262_kb_of_swaps_with_no_full_stop_is_fixed_in_under_a_second(self):
+        p = prof(words=["proselint"], word_swaps=True)
+        furbish._phrase_index(["proselint"], swaps=True)
+        unit = "exact same connect up could possibly"
+        for sep in (" ", "\n"):
+            d = ((unit + sep) * (262000 // len(unit) + 1))[:262000] + "\n"
+            t = time.process_time()
+            out = fx(d, p)
+            self.assertLess(time.process_time() - t, 1.0, repr(sep))
+            self.assertTrue(out.startswith("same connect could" + sep + "same connect could"), out[:60])
+
+    def test_a_negation_still_holds_the_swaps_in_the_rest_of_its_clause(self):
+        p = prof(words=["proselint"], word_swaps=True)
+        d = "Run the exact same test, not the exact same build and the exact same job. Then the exact same run.\n"
+        self.assertEqual(fx(d, p), "Run the same test, not the exact same build and the exact same job. Then the same run.\n")
+
+
 class TestWordListData(unittest.TestCase):
     def test_the_lists_and_their_licences(self):
         self.assertEqual(furbish._word_lists(), ALL_LISTS)

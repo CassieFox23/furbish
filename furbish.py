@@ -1276,15 +1276,35 @@ _SWAP_HOLDS = {key: re.compile(r"[\s*_~(\[\"'`\u201c]*(?:" + ahead + r")\b", re.
 }.items()}
 
 
-def _swap_ok(text, a, b, phrase, swap):
+_CLAUSE_END = re.compile(r"[.!?;:]")
+
+
+def _negation_before(text):
+    stops = [m.end() for m in _CLAUSE_END.finditer(text)]
+    seen, found = 0, False
+
+    def before(a):
+        nonlocal seen, found
+        i = bisect.bisect_right(stops, a)
+        start = stops[i - 1] if i else 0
+        if start > seen:
+            seen, found = start, False
+        if not found:
+            found = _negated(text[seen:a])
+        seen = a
+        return found
+
+    return before
+
+
+def _swap_ok(text, a, b, phrase, swap, negated_before):
     old = text[a:b]
     if _negated(old) and not _negated(swap):
         return False
     hold = _SWAP_HOLDS.get(phrase) or _SWAP_HOLDS.get(phrase.removeprefix(swap.lower() + " "))
     if hold and hold.match(text, b):
         return False
-    start = max(text.rfind(c, 0, a) for c in ".!?;:") + 1
-    if _negated(text[start:a]):
+    if negated_before(a):
         return False
     article = _ARTICLE.search(text[max(0, a - 20):a])
     if article:
@@ -1301,6 +1321,7 @@ def _rule_words(sentences, index):
         masked = _mask(s.text)
         masked = _edit(masked, [m.span() for m in _TAG.finditer(masked)], _hide)
         said, quiet = set(), (0, 0)
+        negated_before = _negation_before(s.text)
         for a, b, (phrase, swap, kind, name) in _phrase_hits(_flat(masked), index):
             if kind == "none":
                 quiet = (a, b)
@@ -1309,7 +1330,7 @@ def _rule_words(sentences, index):
                 continue
             said.add(phrase)
             says, todo = _KIND_SAYS[kind]
-            if swap and _swap_ok(s.text, a, b, phrase, swap):
+            if swap and _swap_ok(s.text, a, b, phrase, swap, negated_before):
                 todo = f'write "{swap}" instead'
             out.append(Problem(s.line, s.id, "words", f'"{s.text[a:b]}" {says}; {todo} (from the {name} word list)'))
     return out
@@ -2255,12 +2276,13 @@ def _swap_words(text, index):
     if not any(True for _ in _phrase_hits(_flat(text), index)):
         return text
     low = _flat(_shield(text))
+    negated_before = _negation_before(text)
     spans = []
     for a, b, (phrase, swap, kind, name) in _phrase_hits(low, index):
         old = text[a:b]
         if old != low[a:b] and old != low[a].upper() + low[a + 1:b]:
             continue
-        if not _swap_ok(text, a, b, phrase, swap):
+        if not _swap_ok(text, a, b, phrase, swap, negated_before):
             continue
         spans.append((a, b, swap[0].upper() + swap[1:] if old[0].isupper() else swap))
     out, pos = [], 0
