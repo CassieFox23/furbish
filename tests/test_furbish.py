@@ -993,6 +993,42 @@ class TestCheckDetails(unittest.TestCase):
                 pass
             self.assertLess(time.perf_counter() - t, 3.0, d[:14])
 
+    def test_a_fold_with_no_summary_needs_the_blank_line_under_its_opening_tag(self):
+        for body in ("Body.", "**bold** text", "- item", "## Heading", "| a | b |\n|---|---|", "```\ncode\n```", "> quoted"):
+            for nl in ("\n", "\r\n"):
+                d = f"Intro.\n\n<details>\n{body}\n\n</details>\n".replace("\n", nl)
+                self.assertEqual(probs(d), [(3, "details-blank")], d)
+                self.fixed_once(d, f"Intro.\n\n<details>\n\n{body}\n\n</details>\n".replace("\n", nl))
+        (p,) = furbish.check("<details>\nBody.\n")
+        self.assertEqual(p.message, "a blank line is needed between <details> and the text under it, or the text will not be formatted")
+        self.fixed_once("<details open>\nBody </details>\n", "<details open>\n\nBody </details>\n")
+        self.fixed_once("<details>\n<br>\nBody.\n\n</details>\n", "<details>\n<br>\n\nBody.\n\n</details>\n")
+        self.fixed_once("<details>\n<!-- note -->\nBody.\n\n</details>\n", "<details>\n\n<!-- note -->\nBody.\n\n</details>\n")
+        self.fixed_once("<details>\n<!--\nnote\n-->\nBody.\n\n</details>\n", "<details>\n\n<!--\nnote\n-->\nBody.\n\n</details>\n")
+        self.fixed_once("- x\n\n  <details>\n  Body.\n\n  </details>\n", "- x\n\n  <details>\n\n  Body.\n\n  </details>\n")
+        self.fixed_once("</details>\n<details>\nBody.\n", "</details>\n<details>\n\nBody.\n")
+        self.fixed_once("<details>\nFixed in `abc1234`.\n</details>\n", "<details>\n\nFixed in abc1234.\n</details>\n")
+
+    def test_a_fold_with_no_summary_that_is_already_fine_is_quiet(self):
+        for d in ("<details>\n\nBody.\n\n</details>\n", "<details>\n   \nBody.\n", "<details>\n</details>\n", "<details></details>\n", "<details>", "<details>\n", "<details>\n<br>\n\nBody.\n", "<details>\n<!-- note -->\n\nBody.\n", "<details>\n<!--\nBody.\n", "<details>\n\n<summary>x</summary>\n\nBody.\n", "<details>\n<summary>x</summary>\n\nBody.\n", "<details><summary>x</summary>\n\nBody.\n", "<details>\n<summary>\nTitle\n</summary>\n\nBody.\n", "</details><details>\n<summary>x</summary>\n\nBody.\n", "</details> <details><summary>x</summary>\n\nBody.\n", "<details>\n<pre>\nlog\n</pre>\n</details>\n", "<details>\n<details>\n<summary>x</summary>\n\nB.\n", "> <details>\n>\n> Body.\n", "> <details>\nBody.\n", "- <details>\nBody.\n", "The <details>\ntag folds text.\n", "`<details>`\nfolds text.\n", "```\n<details>\nBody.\n```\n", "<!--\n<details>\nBody.\n-->\n", "Text.\n\n    <details>\n    Body.\n", "<pre>\n<details>\nBody.\n</pre>\n", "> ```\n> <details>\n> Body.\n> ```\n", "<details>Body.\n\n</details>\n"):
+            self.assertEqual(probs(d), [], d)
+            self.assertEqual(fx(d), d, d)
+
+    def test_a_quoted_or_listed_fold_with_no_summary_is_flagged_and_left_for_its_writer(self):
+        for d, n in (("> <details>\n> Body.\n", 1), ("- <details>\n  Body.\n", 1)):
+            self.assertEqual(probs(d), [(n, "details-blank")], d)
+            self.assertEqual(fx(d), d, d)
+
+    def test_many_opening_tags_stay_fast(self):
+        for d in ("<details>\n" * 26000, "<details>\n" + "<br>\n" * 50000, "<details>\n<br>\n" * 17000, "<details>\nx\n" * 22000, "<details> <!--\n" * 17000, "<details>\n<!--\n-->\n" * 12000):
+            t = time.perf_counter()
+            furbish.check(d)
+            try:
+                furbish.fix_text(d)
+            except furbish.Refused:
+                pass
+            self.assertLess(time.perf_counter() - t, 3.0, d[:14])
+
 class TestCheckSpdx(unittest.TestCase):
     def test_informal_licence_names_are_flagged(self):
         for d in ["Licensed under GPLv2.", "It is AGPLv3 code.", "We use LGPLv2.1 here.", "The GPL 3 text.", "GPL v3 or later.", "Plain GPL3 here.", "Apache 2.0 licence.", "Apache License 2.0 here.", "Released as BSD 3-clause."]:

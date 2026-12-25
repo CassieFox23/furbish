@@ -25,6 +25,7 @@ _REFDEF = re.compile(r" {0,3}\[(?!\^)[^\]]+\]:[ \t]*\S")
 _FOOTNOTE = re.compile(r" {0,3}\[\^[^\]\s]+\]:[ \t]*")
 _ITEM = re.compile(r"\s*(?:[-*+]|\d+[.)])[ \t]+")
 _CLOSE_DETAILS = re.compile(r"</details>", re.I)
+_OPEN_DETAILS = re.compile(r"<details(?=[ \t>/]|$)", re.I)
 _QUOTE = re.compile(r"[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?((?:>[ \t]*)+)")
 _SPACES = re.compile(r"\s+")
 _STOPS = re.compile(r"[.!?]")
@@ -1273,9 +1274,37 @@ def _shows_raw(line, depth, column):
     return bool(rest) and not _HTML_ONLY.fullmatch(rest) and not _HTML_RAW.match(rest)
 
 
+def _bare_body(lines, no, depth, column):
+    anchor, comment = no, _comments(lines[no - 1])[1]
+    for k in range(no, len(lines)):
+        if depth and _quote_depth(lines[k]) < depth:
+            return None
+        body = _unquote(lines[k], depth)
+        if comment:
+            end = body.find("-->")
+            if end == -1:
+                continue
+            body, comment = body[end + 3:], False
+        elif not body.strip() or len(body) - len(body.lstrip(" ")) < column:
+            return None
+        body, comment = _comments(body)
+        rest = body.strip()
+        if not rest:
+            continue
+        low = _mask_code(rest).lower()
+        if "<summary" in low or _HTML_RAW.match(rest):
+            return None
+        if not _HTML_ONLY.fullmatch(rest):
+            return anchor
+        if "<details" in low or "</details" in low:
+            return None
+        anchor = k + 1
+    return None
+
+
 def _details_gaps(lines, footer):
     gaps, beside = {}, []
-    if not any("</" in line for line in lines):
+    if not any("</" in line or "<details" in line.lower() for line in lines):
         return gaps, beside
     raw, inside = set(), set()
     _blocks(lines, footer, spans=raw, inside=inside)
@@ -1285,10 +1314,18 @@ def _details_gaps(lines, footer):
             if not _blank_under(lines[no], depth):
                 gaps[no] = "summary"
     for no, body, depth, column in _contained(lines, raw, inside):
-        if "</" not in body:
+        if "<" not in body:
             continue
-        ends = [m.end() for m in _CLOSE_DETAILS.finditer(_mask_code(body))]
-        if not ends or not (no in inside or _HTML_BLOCK.match(body[column:])):
+        masked = _mask_code(body)
+        ends = [m.end() for m in _CLOSE_DETAILS.finditer(masked)]
+        starts = [m.end() for m in _OPEN_DETAILS.finditer(masked)]
+        if not (ends or starts) or not (no in inside or _HTML_BLOCK.match(body[column:])):
+            continue
+        if starts and (not ends or starts[-1] > ends[-1]):
+            if _HTML_ONLY.fullmatch(body[column:].strip()) and "<summary" not in masked.lower():
+                anchor = _bare_body(lines, no, depth, column)
+                if anchor:
+                    gaps[anchor] = "open"
             continue
         rest = body[ends[-1]:].strip()
         if rest and not _HTML_ONLY.fullmatch(rest) and not _HTML_RAW.match(rest):
@@ -1310,6 +1347,7 @@ def _details_gaps(lines, footer):
 _DETAILS_SAYS = {
     "summary": "a blank line is needed after </summary> or the text inside will not be formatted",
     "details": "a blank line is needed after </details> or the text under it will not be formatted",
+    "open": "a blank line is needed between <details> and the text under it, or the text will not be formatted",
 }
 
 
@@ -2394,7 +2432,7 @@ def main():
     st.add_argument("--repo", metavar="OWNER/NAME", help="the repo profile from the config file to use; without it, default_repo is used. A repo with no profile gets the [generic] one when the file has it")
     st.add_argument("--kind", metavar="NAME", help="a kind inside the repo profile, such as tracker; it overrides only the keys it names")
     st.add_argument("--write", action="store_true", help="change the file; without it nothing is written")
-    fi = sub.add_parser("fix", help="make the safe mechanical edits to a draft", description="Makes the safe mechanical edits to the prose of a draft: takes the backticks off a lone commit sha or URL, puts in the blank lines GitHub needs after a <details> summary and after </details>, and, if the repo profile has code_names, turns quoted test names, CI check names and CI states into inline code, and with word_swaps makes the one-for-one swaps from its word lists, and the Harper fixes an external entry's fix list allows. It never touches code blocks, comments, tables, quotes, link text, headings, checkboxes, template lines or the footer. Prints the changes as a diff, and writes the file only with --write. Exits 0 when it is done (and prints nothing when there is nothing to fix), 1 when it refuses to change a draft and 2 when it cannot run.")
+    fi = sub.add_parser("fix", help="make the safe mechanical edits to a draft", description="Makes the safe mechanical edits to the prose of a draft: takes the backticks off a lone commit sha or URL, puts in the blank lines GitHub needs after a <details> summary, after </details> and, in a fold with no summary, after <details>, and, if the repo profile has code_names, turns quoted test names, CI check names and CI states into inline code, and with word_swaps makes the one-for-one swaps from its word lists, and the Harper fixes an external entry's fix list allows. It never touches code blocks, comments, tables, quotes, link text, headings, checkboxes, template lines or the footer. Prints the changes as a diff, and writes the file only with --write. Exits 0 when it is done (and prints nothing when there is nothing to fix), 1 when it refuses to change a draft and 2 when it cannot run.")
     fi.add_argument("draft", help="the draft file to change")
     fi.add_argument("--repo", metavar="OWNER/NAME", help="the repo profile from the config file to use; without it, default_repo is used. A repo with no profile gets the [generic] one when the file has it")
     fi.add_argument("--kind", metavar="NAME", help="a kind inside the repo profile, such as tracker; it overrides only the keys it names")
