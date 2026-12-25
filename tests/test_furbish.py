@@ -1565,7 +1565,10 @@ class TestSwapsKeepTheMeaning(unittest.TestCase):
     def test_a_swap_is_held_back_when_the_dropped_word_belongs_to_what_follows(self):
         for t in self.HELD:
             self.assertEqual(fx(t + "\n", self.P), t + "\n", t)
-            self.assertEqual([m for m in self.says(t + "\n") if "instead" in m], [], t)
+            self.assertEqual([m for m in self.says(t + "\n") if "instead" in m or "cut the extra word" in m], [], t)
+
+    def test_a_held_swap_is_still_flagged_without_telling_the_writer_to_cut(self):
+        self.assertEqual(self.says("The nightly run skipped over 200 tests.\n"), ['"skipped over" says the same thing twice; keep it if the words after it need the whole phrase (from the proselint word list)'])
 
     def test_the_same_swaps_are_still_made_where_nothing_hangs_on_the_dropped_word(self):
         for old, new in self.SWAPPED:

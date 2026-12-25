@@ -45,7 +45,7 @@ all fun and games		cliche
 all hands on deck		jargon
 all hell broke loose		cliche
 all in a day's work		cliche
-all inclusive		redundant
+all inclusive	inclusive	redundant
 all thumbs		cliche
 all your eggs in one basket		cliche
 all's fair in love and war		cliche
@@ -205,7 +205,7 @@ cat got your tongue		cliche
 cat's meow		cliche
 caught in the crossfire		cliche
 caught red-handed		cliche
-cd disc		redundant
+cd disc	CD	redundant
 chai tea	chai	redundant
 challah bread	challah	redundant
 chase a red herring		cliche
@@ -285,7 +285,7 @@ cute as a puppy		cliche
 cuts to the quick		cliche
 cutting edge		cliche
 dark before the dawn		cliche
-dates back		redundant
+dates back	dates	redundant
 dead as a doornail		cliche
 decision-making process		cliche
 definite decision	decision	redundant
@@ -356,7 +356,7 @@ enter in		redundant
 enter into		redundant
 entirely eliminate	eliminate	redundant
 equal to one another	equal	redundant
-equally as		redundant
+equally as	as	redundant
 eradicate completely	eradicate	redundant
 established fact	fact	redundant
 estimated at about	estimated at	redundant
@@ -371,7 +371,7 @@ exact opposite	opposite	redundant
 exact opposites	opposites	redundant
 exact replica	replica	redundant
 exact same	same	redundant
-exited from		redundant
+exited from	exited	redundant
 exposed opening	opening	redundant
 extra bonus	bonus	redundant
 extradite back	extradite	redundant
@@ -428,7 +428,7 @@ fly by night		cliche
 fly the coop		cliche
 fly through the air	fly	redundant
 focus in		redundant
-follow after		redundant
+follow after	follow	redundant
 follow your heart		cliche
 for all intents and purposes		cliche
 for free		redundant
@@ -801,7 +801,7 @@ off the wagon		cliche
 off the wall		cliche
 old adage	adage	redundant
 old cliche	cliche	redundant
-old custom		redundant
+old custom	custom	redundant
 old hat		cliche
 old pioneer	pioneer	redundant
 old proverb	proverb	redundant
@@ -977,7 +977,7 @@ revert back	revert	redundant
 rich and famous		cliche
 rings a bell		cliche
 rio grande river	Rio Grande	redundant
-rip in peace		redundant
+rip in peace	RIP	redundant
 ripe old age		cliche
 ripped me off		cliche
 rise and shine		cliche
@@ -996,7 +996,7 @@ sadder but wiser		cliche
 safe haven	haven	redundant
 safe sanctuary	sanctuary	redundant
 salt of the earth		cliche
-salt talks		redundant
+salt talks	SALT	redundant
 same exact	same	redundant
 same identical	identical	redundant
 sand dune	dune	redundant
@@ -1035,7 +1035,7 @@ sigh of relief		cliche
 sink down	sink	redundant
 sink or swim		cliche
 skating on thin ice		cliche
-skipped over		redundant
+skipped over	skipped	redundant
 slept like a log		cliche
 slinging mud		cliche
 slippery as an eel		cliche
@@ -1200,7 +1200,7 @@ uphill battle		cliche
 upper crust		cliche
 upset the applecart		cliche
 used for fuel purposes	used for fuel	wordy
-usual custom		redundant
+usual custom	custom	redundant
 vacillate back and forth	vacillate	redundant
 vain attempt		cliche
 vain effort		cliche

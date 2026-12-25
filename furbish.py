@@ -1278,6 +1278,12 @@ _SWAP_HOLDS = {key: re.compile(r"[\s*_~(\[\"'`\u201c]*(?:" + ahead + r")\b", re.
     "over and done with": r"\w+",
     "the question": r"(?!(?:whether|if|why|how|what|who|when|where)\b)\w+",
 }.items()}
+_SWAP_HOLDS.update(dict.fromkeys(("all inclusive", "cd disc", "dates back", "equally as", "exited from", "follow after", "old custom", "rip in peace", "salt talks", "skipped over", "usual custom"), re.compile("")))
+
+
+def _held(text, b, phrase, swap):
+    hold = _SWAP_HOLDS.get(phrase) or _SWAP_HOLDS.get(phrase.removeprefix(swap.lower() + " "))
+    return bool(hold and hold.match(text, b))
 
 
 _CLAUSE_END = re.compile(r"[.!?;:]")
@@ -1305,10 +1311,7 @@ def _swap_ok(text, a, b, phrase, swap, negated_before):
     old = text[a:b]
     if _negated(old) and not _negated(swap):
         return False
-    hold = _SWAP_HOLDS.get(phrase) or _SWAP_HOLDS.get(phrase.removeprefix(swap.lower() + " "))
-    if hold and hold.match(text, b):
-        return False
-    if negated_before(a):
+    if _held(text, b, phrase, swap) or negated_before(a):
         return False
     article = _ARTICLE.search(text[max(0, a - 20):a])
     if article:
@@ -1336,6 +1339,8 @@ def _rule_words(sentences, index):
             says, todo = _KIND_SAYS[kind]
             if swap and _swap_ok(s.text, a, b, phrase, swap, negated_before):
                 todo = f'write "{swap}" instead'
+            elif swap and _held(s.text, b, phrase, swap):
+                todo = "keep it if the words after it need the whole phrase"
             out.append(Problem(s.line, s.id, "words", f'"{s.text[a:b]}" {says}; {todo} (from the {name} word list)'))
     return out
 
