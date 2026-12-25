@@ -684,9 +684,18 @@ class TestCheckGrade(unittest.TestCase):
         self.assertEqual(probs("Unquestionably incomprehensible.\n", post=True), [])
 
     def test_check_and_split_count_short_sentences_the_same_way(self):
-        self.assertEqual(probs("Unquestionably incomprehensible \u2026\n", post=True), [(1, "grade")])
         self.assertIsNotNone(furbish._half("Unquestionably incomprehensible \u2026"))
         self.assertIsNone(furbish._half("Unquestionably incomprehensible"))
+
+    def test_a_sentence_under_eight_words_gets_no_grade(self):
+        for d in ("Updated the documentation.", "The migration fails halfway through.", "Documentation updated accordingly.", "- Added regression tests.", "> Internationalization infrastructure requires comprehensive architectural reconsideration.", "Unquestionably incomprehensible \u2026", "Rename `a_very_long_name` in https://example.com/a/b configuration documentation immediately."):
+            self.assertEqual(probs(d + "\n", post=True), [], d)
+            self.assertEqual(furbish.split_suggestions(d + "\n"), [], d)
+        self.assertGreaterEqual(furbish.ari("Updated the documentation."), 10)
+        seven = "Comprehensive architectural reconsideration necessitates extraordinary implementation characteristics."
+        self.assertEqual(probs(seven + "\n", post=True), [])
+        self.assertEqual(probs("Unquestionably, " + seven + "\n", post=True), [(1, "grade")])
+        self.assertEqual(probs(seven + " " + seven + "\n", post=True), [])
 
     def test_a_list_item_is_graded(self):
         self.assertEqual(probs("- " + HARD + "\n", post=True), [(1, "grade")])

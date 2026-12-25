@@ -1730,6 +1730,9 @@ def _rule_open_comment(lines, footer):
     return [Problem(min(found), "", "comment-open", "this <!-- never closes, so GitHub hides everything after it; add --> where the comment should end")] if found else []
 
 
+_GRADED_WORDS = 8
+
+
 def _cleaned(text):
     cleaned = _LABEL_RE.sub("", text)
     cleaned = _edit(cleaned, _code_spans(cleaned), lambda t: "code")
@@ -1738,8 +1741,8 @@ def _cleaned(text):
     return cleaned.replace("*", "").replace("~~", "")
 
 
-def _short(cleaned):
-    return len(cleaned.split()) < 3
+def _short(cleaned, least=3):
+    return len(cleaned.split()) < least
 
 
 def _grade_skip(p):
@@ -1780,7 +1783,7 @@ def _hard(lines, located, exempt, skip=(), folds=frozenset()):
         if ignore or x.kind == "heading":
             continue
         cleaned = _cleaned(s.text)
-        if _short(cleaned):
+        if _short(cleaned, _GRADED_WORDS):
             continue
         grade = ari(cleaned)
         if grade >= 10:

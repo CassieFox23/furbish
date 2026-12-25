@@ -29,7 +29,7 @@ With no config at all, `check` looks for:
 - a loose GPL, Apache or BSD licence name, like `Apache 2.0` where the standard SPDX id is `Apache-2.0`
 - with `--post`, sentences that read at grade 10 or harder
 
-The grade is worked out from word and sentence length, and it's roughly the school year a reader needs (the Automated Readability Index). Headings, checkboxes and sentences under three words are left out.
+The grade is worked out from word and sentence length, and it's roughly the school year a reader needs (the Automated Readability Index). Headings, checkboxes and sentences under eight words are left out.
 
 ## Config
 

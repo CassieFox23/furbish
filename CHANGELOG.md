@@ -10,6 +10,10 @@ Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `check` reports a `<summary>` that never closes. The text after it becomes part of the title.
 - `check` reports text on the same line as a `<details>` that has no summary there. It would not be formatted.
 
+### Changed
+
+- `check --post` and `split` leave out sentences under eight words, up from three. One long word made a plain sentence such as "Updated the documentation." read as grade 16.
+
 ### Fixed
 
 - Text below a comment line right after `</details>` is now reported, and `fix` adds the blank line it needs.
