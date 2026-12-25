@@ -1009,6 +1009,16 @@ class TestCheckDetails(unittest.TestCase):
         self.assertEqual(texts("- log:\n\n" + "".join(("  " + l).rstrip() + "\n" for l in log)), ["log:"] + want)
         self.assertEqual(texts("".join(("> " + l).rstrip(" ") + "\n" for l in log)), want)
 
+    def test_a_very_long_line_of_quote_marks_stays_fast(self):
+        d = "Use `<pre>` here.\n\n<details>\n<summary>x</summary>\nbody\n</details>\ntext\n" + ">" * 261000 + " x\n"
+        for run in (furbish.check, furbish.fix_text):
+            t = time.process_time()
+            try:
+                run(d)
+            except furbish.Refused:
+                pass
+            self.assertLess(time.process_time() - t, 1.0, run.__name__)
+
     def fixed_once(self, d, expected):
         once = fx(d)
         self.assertEqual(once, expected, d)

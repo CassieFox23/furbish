@@ -1353,9 +1353,14 @@ def _blank_under(line, depth):
 
 
 def _unquote(line, depth):
+    at = 0
     for _ in range(depth):
-        line = line.lstrip(" \t")[1:].removeprefix(" ")
-    return line
+        while line[at:at + 1] in (" ", "\t"):
+            at += 1
+        at += 1
+        if line[at:at + 1] == " ":
+            at += 1
+    return line[at:]
 
 
 def _contained(lines, skip, inside):
