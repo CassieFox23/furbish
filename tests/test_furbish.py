@@ -1134,6 +1134,12 @@ class TestCheckSpdx(unittest.TestCase):
             self.assertIn((1, "spdx"), probs(d + "\n"), d)
         self.assertEqual(len(furbish.check("Pick GPLv2/GPLv3 or GPL/LGPLv3 here.\n")), 3)
 
+    def test_licences_offered_with_a_slash_are_flagged(self):
+        for d in ["GPLv2/v3", "GPL 2/3", "GPLv2+/3.0 here.", "GPLv3/commercial", "Commercial/GPLv3", "GPLv3/proprietary.", "BSD-3-Clause/GPLv2", "GPL-2.0-only/GPLv3", "LGPL-2.1-or-later/GPLv3"]:
+            self.assertEqual(probs(d + "\n"), [(1, "spdx")], d)
+        for d in ["licenses/GPL 3/", "GPLv3/2026-notes", "GPLv3/v3.txt", "commercial/GPLv3/README", "docs/only/GPLv3"]:
+            self.assertEqual(probs(d + "\n"), [], d)
+
     def test_apache_server_versions_pass(self):
         for d in ["It runs on Apache 2.4 now.", "It runs on Apache 2.4.", "Upgrade to Apache 2.4.62 today.", "We had Apache 2.0.65 then.", "Apache 2.2 and Apache 2.x work.", "Apache v2.4 is up.", "Apache version 2.4 is up.", "Apache/2.4.62 is the header.", "The Apache 2.4 (web server) config."]:
             self.assertEqual(probs(d + "\n"), [], d)

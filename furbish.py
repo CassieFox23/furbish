@@ -936,9 +936,9 @@ _SPDX_PATTERNS = (
     re.compile(r"\bApache(?: License)?,? (?:v|version )?2(?:\.0)?\b(?!\.\w)"),
     re.compile(r"\bBSD [23](?:-| )[Cc]lause\b(?!\.\w)"),
 )
-_LICENCE_ID = r"(?:MIT|MPL|ISC|BSD|Apache|[AL]?GPL)(?:[ -]?v?[0-9](?:\.[0-9])?\+?)?"
+_LICENCE_ID = r"(?:[Cc]ommercial|[Pp]roprietary|(?:MIT|MPL|ISC|BSD|Apache|[AL]?GPL)(?:[ -]?v?[0-9](?:\.[0-9])?\+?)?(?:-only|-or-later|-[Cc]lause)?)"
 _LICENCE_BEFORE = re.compile(r"(?<![\w./\\-])" + _LICENCE_ID + r"/$")
-_LICENCE_AFTER = re.compile("/" + _LICENCE_ID + r"(?![\w/\\]|\.\w)")
+_LICENCE_AFTER = re.compile(r"/(?:v?[0-9](?:\.[0-9])?\+?|" + _LICENCE_ID + r")(?![\w/\\]|\.\w)")
 _PATH_BEFORE = re.compile(r"(?:\w\.|[/\\]|(?i:licen[cs]e|copying)-)$")
 _PATH_AFTER = re.compile(r"/|\\\w")
 _SHA_RE = re.compile(r"[0-9a-fA-F]{7,40}")
