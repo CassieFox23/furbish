@@ -4,71 +4,71 @@ Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-25
+
+The first release. furbish checks and tidies GitHub pull request and issue drafts. It needs Python 3.11 or newer and only the standard library, and it never goes online itself.
+
 ### Added
 
-- The repo base: docs, CI and a command line that answers `--help` and `--version`.
-- The prose reader (`read_prose`): reads the sentences out of a draft, numbers them S1, S2, …. It skips fenced code, comments, tables, `<details>` summaries and the footer, and it stays fast on hostile text. `check` uses it.
-- The config loader (`find_config`, `load_config`, `pick_profile`): finds the file in the order `CONFIG.md` describes, checks every key and value, and reports a mistake with the file's path and the key at fault instead of crashing. `check` reads it.
-- `furbish check DRAFT [--repo owner/name] [--post]`: prints only the problems in a draft, one per line as `path:line: message` with the sentence id where one applies, and nothing when it passes. Exits 0 on a pass, 1 on problems and 2 when it cannot run. Rules: reading grade (with `--post`, where a sentence at grade 10 or more is too hard), the `first_line_prefix`, commit shas and URLs in backticks, blank lines in `<details>`, informal licence names, `@` mentions, the TL;DR, the footer, banned phrases and private text. A 262 KB draft checks in well under a second.
-- Outside checkers: `check` runs each `external` entry from the profile (`run_external`) after its own rules. `lines` mode reports the output lines that match a regex; `json` mode reads Vale's `--output=JSON`. The draft's path is the last argument, nothing runs through a shell, a checker is stopped after 60 seconds, and a checker that can't do its job ends the run with exit 2. Printed text has control characters replaced.
-- `furbish set DRAFT ID TEXT [--repo owner/name] [--write]`: replaces one sentence by the id `check` prints, at its exact place in the file. The new sentence must keep every number, commit sha and inline-code span of the old one, and a sentence under a `keep_negation` heading must keep its negation; the change is also refused if the sentences around it would no longer read the same. It prints a diff, and writes the file only with `--write`, keeping its line endings and mode. Exits 0 when done, 1 when refused and 2 when it cannot run.
-- `furbish fix DRAFT [--repo owner/name] [--write]`: safe mechanical edits shown as a diff and written only with `--write`. It takes the backticks off a lone commit sha or URL, puts the blank lines GitHub needs inside `<details>`, and with `code_names` in the profile turns quoted test names, CI check names and CI states into inline code. It leaves code, comments, tables, quotes, link text, headings, checkboxes, template lines and the footer alone, leaves a whole paragraph alone when anything in it can't be read safely, keeps line endings, and a second run changes nothing. Exits 0 when done (silent when there is nothing to fix), 1 when it refuses and 2 when it cannot run.
+#### `check`
 
-- `furbish split DRAFT [--repo owner/name]`: for each sentence at grade 10 or harder, prints the id and where it could be cut in two when both halves read easier by at least one in the rounded grades it prints. It cuts at a semicolon, a spaced dash or a comma before and, but, so, or or yet, never inside code, links, URLs, tags or quotes, never with a bracket or emphasis left open, never in a sentence where a quote starts or ends outside it, and skips a sentence over 2,000 characters. It never changes the draft. Exits 0, or 2 when it cannot run.
-- Kinds: `[repo."owner/name".kinds.NAME]` tables, picked with `--kind NAME` on `check`, `set`, `fix` and `split`, override only the keys they name and take the rest from the repo profile. `grade_skip` lists regexes for lines the reading grade leaves out; every other rule still reads them.
-- `grade_skip_folds` in a repo profile: a list of fold titles, such as `Test setup`, whose `<details>` folds the reading grade leaves out, in `check --post` and `split` alike. Every other rule still reads them.
-- `first_line_skip` in a repo profile: a regex for a whole first line, such as a row of badges, that may come before the TL;DR. When the first non-blank line matches it, the TL;DR rule reads the next non-blank line instead.
-- `furbish check --text`: prints each flagged sentence, indented, under its problem, for a tool that rewrites hard sentences and needs their text, not only their id and line.
-- Harper as an outside checker: `mode = "harper"` reads `harper-cli lint --format json` (checked against harper-cli 3.2.0), and `check` prints each finding with Harper's first suggestion. An entry's `fix` lists the Harper rules whose suggestion `furbish fix` may apply, only where Harper offers exactly one, only in the prose `fix` already edits, and never one that adds or removes Markdown, touches an @ mention, path or joined name, or drops a negation ("wont" included) or a number. Harper's "AN" for a capital "A" is written "An".
-- Borrowed word lists in `data/`, each beside its licence, with a NOTICE: proselint's redundant phrases, wordy phrases, hedges, clichés and jargon; write-good's wordy phrases (too-wordy) and its two sentence-opener rules; and the plain phrases of vale-ai-tells. `words` in a profile turns lists on by name, and `check` then flags each phrase it finds in the prose with the list it came from. `word_swaps = true` lets `fix` make the one-for-one swaps, but never one with a negation before it in the same clause or in the phrase itself, one after "a" or "an" that would change the word the article goes with, or one in odd capitals. Both are off unless a profile sets them.
-- A length rule: `check` fails a draft over 65,536 characters, the limit in GitHub's own error message ("Body is too long (maximum is 65536 characters)"), and says how far over it is and on which line it goes over. It counts the characters as written, each line break included. Whether GitHub counts bytes instead, which would make the real limit lower for text with accents or emoji, is not checked.
-- A `[generic]` profile in the config: a repo with no profile of its own gets it, with a one-line note on stderr naming the repo, instead of an error, so a post for another repo isn't checked with one repo's template, code names and kinds. A repo's own profile and `default_repo` still win.
+- `furbish check DRAFT` prints one problem per line, as `path:line: message`, with the sentence number where there is one. It prints nothing when the draft passes.
+- It looks for: a draft over 65,536 bytes; @ mentions; a commit sha or web address inside backticks; a missing blank line in a `<details>` fold (after `</summary>`, after `</details>`, or after `<details>` when there is no summary); text on the same line as `</details>`; and loose GPL, Apache or BSD licence names.
+- A config adds rules for the first line, the TL;DR, the footer, banned phrases and private text.
+- `--post` also flags each sentence at reading grade 10 or harder. The grade comes from word and sentence length. Headings, checkboxes, template lines and sentences under three words are left out.
+- `--text` prints each flagged sentence under its problem.
+- With no config, only the built-in rules run.
+- Exit codes: 0 on a pass, 1 on problems, 2 when it cannot run.
 
-### Changed
+#### `fix`
 
-- The licence rule no longer flags a name inside a URL, a link target, a file name or a path (`COPYING.GPLv3`, `licenses/GPLv3/`), or an Apache server version such as `Apache 2.4`; a loose name in a link's text is still flagged. A list of licences joined by slashes, such as `Artistic/GPLv2` or `MIT/BSD/GPLv2`, is still flagged; a name furbish doesn't know on the other side reads as a folder.
-- The prose reader is faster on drafts of many short lines: about 40% on a 260 KB draft of one-word lines, measured on one machine.
-- Fixes from a blind review by Fable 5.1: the prose reader now skips indented code and tables that have no leading pipe, so `check`, `set`, `fix` and `split` all agree on what is prose (before, `set` could merge a pipe-less table into one sentence and rewrite it, and `check` flagged shas and mentions inside indented code); a bare sha or URL at the start of a sentence splits it the same as in backticks, so `fix` no longer joins two sentences and shifts the ids after it; a sentence made only of a bare sha is not a sentence. The reader no longer carries a grade of its own: `check` and `split` grade with one function, which also strips HTML tags and reads double-backtick code. Every kind of heading, setext included, is exempt from the grade and from `split`. `@` mentions are found next to any punctuation (not inside code, links, URLs or an email address). The TL;DR rule reads the documented `first_line_prefix` example, a byte order mark, and a heading right under the TL;DR; a `<details>` in inline code no longer turns it off. The `set` and `fix` diffs now carry `\ No newline at end of file`, so `patch` applies them. `split` offers a second half only where the reader would see a new sentence, and counts `_` and `~~` emphasis. The licence message gives an example that fits the name, and the missing-template error names the config key.
-- The grade rule is now shared between `check` and `split`, so both agree on what is too hard. It now also exempts ordered task items (`1. [ ]`) and a heading or checkbox on a first line that starts with a byte order mark, and a template is read line by line on newlines only, so an odd line break inside a template line no longer splits it.
-- `check` now flags an upper-case or mixed-case commit sha in backticks too, and says to write it bare and in lower case: GitHub's Markdown renderer turns a bare lower-case sha into a commit link but leaves the same sha in upper or mixed case as plain text. `fix` still takes the backticks off a lower-case sha only, since an upper-case one would not link and could be some other hex code.
-- The TL;DR rule accepts the colon outside the bold, `**TL;DR**:`, as well as `**TL;DR:**`.
-- A task item inside a block quote (`> - [ ] …`) is exempt from the reading grade like any other checkbox, and its `[ ]` is left out of the sentence, so `set` keeps it.
-- `split` now counts the words in each half the way `check` does, by the spaces between them, so a half of two words and an ellipsis counts as three. Before, `split` counted only words with a letter or digit in them, and the two commands could disagree on which halves get a grade.
-- An outside checker now runs in its own process group. When it runs too long, or prints more than 64 MB of normal output or 64 MB of error output, furbish stops the whole group, so nothing it started is left running, and it keeps no more than that of either. A program a checker leaves behind after it ends is stopped too. Stopping furbish with Ctrl-C, by closing its terminal or with SIGTERM stops the checker with it. A program that moved itself out of the group can't be stopped this way, but furbish no longer waits on it once the checker has ended. The largest Vale output measured, on a 262 KB draft made of nothing but alerts, was about 5.7 MB.
-- The prose reader knows GitHub's raw HTML blocks: a line opening with a block tag such as `<div>`, `<p>` or `<details>`, or a lone tag after a blank line, starts one that runs to the next blank line, and `<pre>`, `<script>`, `<style>` and `<textarea>` run to their closing tag. GitHub shows the text in one without Markdown, so `fix` leaves it alone (before, it could add backticks that GitHub then printed), while `check` still grades it. Inside one, list and quote marks are plain text, so sentence ids can shift on such drafts. `fix` adds the blank lines inside `<details>` first and makes its other edits on the result, so text right under a `<summary>` is still fixed in one run, and it still refuses when those blank lines would change how the rest of the draft is built (indented lines turning into code, for example).
-- `check` no longer asks for blank lines around a `<details>` summary inside a `<pre>`, `<script>`, `<style>` or `<textarea>` block, and `fix` no longer adds them. GitHub shows the text in such a block as it is, so the blank lines would only have shown up as empty lines. Both now take where such a block starts and ends from the prose reader, so the three can't disagree about it, and neither asks for a blank line that would only land inside such a block once the others are in. The reader now does what GitHub does inside one: it looks only for the closing tag, so a code fence, comment, summary or indented line inside no longer hides it, and a `<pre>` after a comment on the same line, or inside a fence, comment or indented code, starts nothing. Sentence ids can shift on drafts with such a block.
-- A footnote definition's label (`[^1]:`) is left out of its sentence, as a list marker is, so it no longer counts as a word and `set` keeps it.
-- Link text that holds an escaped bracket or a code span with a bracket in it is now read as one link, which `fix` and `split` both rely on.
-- The prose reader no longer counts horizontal rules, empty list items or link definitions as prose, reads a line underlined with `===` or `---` as a heading, accepts headings indented up to three spaces, ignores a byte order mark at the start of the file, and leaves a checkbox, a list marker inside a quote or a tab after a list marker out of the sentence. Sentence ids can shift on a draft that has link definitions, which used to be numbered.
-- The licence message for a GPL name now fits its family and version. `GPLv3` gets `GPL-3.0-only`, or `GPL-3.0-or-later` if any later version is allowed too; `LGPLv2.1+` and `GPLv3 or later` get the `-or-later` id; `Lesser GPL`, `Library GPL` and `Affero GPL` count as LGPL and AGPL; and a version that doesn't exist, such as `GPL v4` or `GPLv2.1`, gets no made-up id. Only the digits 0 to 9 count as a version. Before, every GPL name got `GPL-2.0-only` as its example.
-- `check` no longer asks for a blank line before `</details>`, and `fix` no longer adds one. GitHub's own renderer shows a fold the same with or without it, whatever comes right before the closing tag: bold text, a paragraph, a list, a table, a quote, a heading, a code fence, indented code, a `<pre>` block or a fold inside a list item (checked through GitHub's Markdown API on 14 Nov 2026). The blank line after `</summary>` is still needed and still checked.
-- The `write-good` word list now has the 27 weasel words of the weasel-words package that write-good uses (MIT; the 26 of its 0.1.1 release on npm, plus "usually" from its repo), vague words such as "very", "many", "clearly" and "is a number". `check` says each one is vague and to say exactly what is meant or cut it. As in write-good, "too many" and "too few" are not flagged; a list can now hold rows like these, of the kind `none`, that flag nothing and keep the word inside them from being flagged, while a longer phrase from another list that starts inside one, such as "few in number", is still flagged and swapped. `fix` has no swap for any weasel word.
-- A `diction` word list: 26 clichés from GNU diction 1.11 (GPL-3.0-or-later), such as "par for the course" and "easier said than done", the ones proselint's GNU diction check uses. The 27th phrase in proselint's copy, "we regret to inform you", is not in GNU diction, so it joins the `proselint` list instead. Off unless a profile names it.
-- The length rule now counts UTF-8 bytes, not characters: a plain letter is 1 byte, an accented letter 2 and an emoji 4, and the message says so. GitHub's error message says "characters", but which it counts isn't documented and wasn't tested, since that means posting. Bytes is the stricter count, so a draft that passes fits either way, at the cost of a rare early flag on a long draft full of accents or emoji.
+- `furbish fix DRAFT` shows its changes as a diff and saves them only with `--write`.
+- It takes the backticks off a lone web address or lower-case commit sha, unless the address would show or link differently without them.
+- It adds the blank lines `check` asks for in folds, but not inside a quote. Text sharing a line with `</details>` is yours to move.
+- A config can add code formatting for quoted test names, CI check names and CI states, one-for-one word swaps, and chosen Harper fixes.
+- It never edits code, comments, tables, block quotes, link text, headings, checkboxes, template lines or the footer. The one exception: a quoted test name such as `"test_open_file"` becomes code, if the config turns that on. The [roadmap](ROADMAP.md) lists the cases where it gets this wrong.
+- It skips a paragraph it cannot read safely, and changes nothing if an edit would alter how the draft is built.
+- Exit codes: 0 when done (with nothing printed if there was nothing to fix), 1 when it refuses a draft, 2 when it cannot run.
 
-### Fixed
+#### `set`
 
-- A fold inside a quote is no longer flagged when the line after its summary holds only `>` marks, which is a blank line there, nested quotes included. When the blank line really is missing, `check` still flags it and says what a blank line looks like in a quote; `fix` leaves quotes alone.
-- `check` flags text straight after `</details>` with no blank line, which GitHub shows as raw Markdown, and `fix` adds the line. Tags such as another `<details>` or `<br>`, a comment, a `<pre>` block or the end of the draft may follow. Text on the same line as `</details>` is flagged too, and left for you to move. A `</details>` in code, or in the middle of a paragraph, is not flagged.
-- `check` flags a fold with no `<summary>` whose text starts right under `<details>`, which GitHub shows as raw Markdown, and `fix` adds the blank line. A fold whose text starts after a blank line is not flagged.
-- `check` does not ask for a blank line above a line that opens with a `<!-- comment -->` and goes on with text: GitHub shows that whole line as it is either way, so the blank line would cure nothing.
-- A `<script>` holding `<!--` under an unfinished fold no longer hides the next fold from the first run: `check` lists every missing blank line at once, and `fix` adds them in one run. Up to three folds hidden one behind another are followed.
-- A `<pre>`, `<script>`, `<style>` or `<textarea>` block is now seen inside a list item or a quote too, not only at the left margin. `check` no longer asks for a blank line inside one, and `fix` leaves its text alone. Such a block ends with its list item or quote when it has no closing tag. Sentence ids can shift on drafts with such a block.
-- `check` no longer asks for a blank line in an empty fold, a summary with `</details>` on the very next line, and `fix` no longer adds one. Text under the fold, or on the same line as `</details>`, is still flagged.
-- No blank line is asked for under a `<summary>` when only tags and comments follow it up to the next blank line or `</details>`, such as `<p>`, `<br>` or an image. Text or a `<pre>` log there is still flagged.
-- A very long line of `>` marks in a draft with a `<pre>` or a fold no longer takes seconds to check.
-- A blank line in a `<pre>` log inside a list item or a quote ends the sentence, as it does at the left margin, so a log there isn't graded as one long sentence.
-- A table right above a fold tag no longer makes `fix` refuse the whole draft, and no blank line is asked for above HTML indented four spaces or more under a fold tag, where it would turn the HTML into a code block.
-- A quote inside a list item no longer makes the lines after it look as if they had left the item, so no blank line is asked for between two items, and a second `fix` has nothing more to add there.
-- Two folds in a row written as `<details><summary>…</summary>` need no blank line between them, and a fold closed on its summary line asks for none under it.
-- `check` and `fix` leave a log alone when its `<pre>`, `<script>`, `<style>` or `<textarea>` tag shares a line with other text, as in `<details><pre>`. Before, `fix` could put a blank line inside it, which turns the rest of the log into Markdown.
-- A character the output can't show, such as an emoji on a terminal that isn't UTF-8, is now printed as a code like `\U0001f642`. Before, furbish crashed with a traceback, and `fix --write` or `set --write` had already changed the file.
-- `check` keeps its exit code when the program reading its output stops early, as `head -1` does: 1 for problems and 2 for a checker that couldn't run. Before, a long enough list came out as 0, a pass.
-- `fix` skips a Harper replacement that holds a control character, a text-direction mark or a zero-width one, the same characters `set` refuses. Before, it wrote them into the draft, where some don't show in the diff.
-- A checker that furbish isn't allowed to stop, such as one running as another user, no longer holds furbish up until it ends by itself. furbish waits one second for it, then says it took too long or printed too much. The checker may still be running.
-- `fix` keeps the backticks on a web address that would show or link differently without them, such as one holding `<id>`, ending in `_` or `.`, naming a user before the host, naming a host with no dot such as `localhost`, or run into the next word, and `check` no longer asks for that. Before, `fix` could turn the placeholder into an HTML tag or cut the link short.
-- A word swap is no longer offered or made when the word it would drop belongs to what follows, as in "connect up to three times", "empty out of the box" or "plan in advance of". Before, `fix` wrote "connect to three times". Eleven phrases that read two ways whatever follows, such as "salt talks", "skipped over" and "exited from", are never swapped. `check` still flags all of these, and says to keep the phrase if the words after it need it.\n- A name in `checks` or `states` is wrapped only where it stands as a word of its own. Before, `fix` also wrapped one inside a path, a flag, an email address, a `www.` link or `status=passed`, which could break a link.
-- With `word_swaps` on, `fix` no longer slows to a crawl on a long paragraph with no full stop and many swaps in it: 262 KB took minutes and now takes under a second.
-- `set` counts a minus sign as part of its number, so `-1` can no longer become `1`. A hyphen in `3-5`, `2026-12-25` or `x-1` is not a minus sign.
-- `fix` is about a quarter faster on a 262 KB draft made of thousands of one-line shas, measured on one machine. New tests pin the grade limit and "e.g." before a capital, and the slowest `fix` timing test counts CPU time.
-- Docs: `CONFIG.md` has a hunspell example and its profile paragraphs in order, the licence is written `GPL-3.0-only` everywhere, and `--kind` help gives `release` as its example, as `CONFIG.md` does.
+- `furbish set DRAFT ID TEXT` replaces the sentence with that number, such as `S12`. It shows a diff and saves only with `--write`.
+- It refuses new wording that drops a number (minus signs count), a commit sha or inline code. Under a `keep_negation` heading, a sentence that says no must still say it, and the heading itself cannot be reworded so that it stops matching.
+- It also refuses new wording that is empty, holds a line break, tab, comment or hidden character, or would change how the sentences around it read. A sentence that shares its lines with a comment may have to be changed by hand.
+- Exit codes: 0 when done, 1 when refused, 2 when it cannot run.
+
+#### `split`
+
+- `furbish split DRAFT` shows where a hard sentence could be cut in two, when both halves read easier.
+- It cuts only at a semicolon, a dash with spaces around it, or a comma before "and", "but", "so", "or" or "yet". It never cuts inside code, links or quotes, and skips a sentence over 2,000 characters.
+- It never changes the draft. Take a suggestion with `set`. Exit codes: 0, or 2 when it cannot run.
+
+#### Saving files
+
+- `fix` and `set` keep line endings and the file mode. They refuse a draft that is not UTF-8, and will not save over one that is read-only or has a second name (a hard link).
+- Neither keeps a backup, so commit or copy a draft before `--write`.
+
+#### The config
+
+- One optional TOML file, described in [CONFIG.md](CONFIG.md). furbish looks at `$FURBISH_CONFIG`, then `$XDG_CONFIG_HOME/furbish/config.toml`, then `~/.config/furbish/config.toml`.
+- Rules it can set: a first-line prefix, a TL;DR, a footer, banned phrases, private text, templates to leave ungraded, lines or folds to leave ungraded, headings that must stay negative, names to put in code, word lists and outside checkers.
+- A profile for each repo, picked with `--repo owner/name` or `default_repo`; a `[generic]` profile for all the others; and kinds inside a profile, picked with `--kind NAME`.
+- A mistake in the file names the file and the key, and nothing runs until it is fixed.
+
+#### Word lists
+
+- Borrowed from proselint (BSD-3-Clause), write-good's too-wordy and weasel-words lists (MIT), GNU diction (GPL-3.0-or-later) and vale-ai-tells (MIT). All are off until a profile names them.
+- `check` flags each phrase it finds in the prose, outside code and web addresses, and names the list.
+- With `word_swaps`, `fix` makes the one-for-one swaps. It holds back where a swap could change the meaning, as in "connect up to three times".
+
+#### Outside checkers
+
+- `check` can also run Vale, Harper, or any tool that prints one problem per line, such as a spell checker. Only commands named in the config are run, without a shell, with the draft's path as the last argument.
+- A checker may exit 0 or 1. It is stopped after 60 seconds, or past 64 MB of output. If it fails, `check` exits 2.
+- Harper's suggestions are applied by `fix` only for the rules the profile names, and never one that drops a number or a "not".
+
+#### How drafts are read
+
+- Every command numbers the sentences the same way: S1, S2 and so on. Code, comments, tables, fold titles and the footer are left out.
+- Inside HTML blocks, where GitHub shows text without Markdown, `check` still reads it and `fix` leaves it alone.
+- A draft is never run or fetched from. Control characters are replaced before anything from it is printed.
