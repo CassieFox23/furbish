@@ -929,7 +929,7 @@ class TestCheckDetails(unittest.TestCase):
 
     def test_text_straight_after_a_closing_details_tag_is_flagged_and_fixed(self):
         head = "<details>\n<summary>Log</summary>\n\nBody.\n\n</details>\n"
-        for after in ("Text.", "**bold** text", "- item", "## Heading", "> quoted", ">", "| a | b |", "```\ncode\n```", "---", "<!-- c --> Text.", "<b>bold</b> text"):
+        for after in ("Text.", "**bold** text", "- item", "## Heading", "> quoted", ">", "| a | b |", "```\ncode\n```", "---", "<b>bold</b> text"):
             for nl in ("\n", "\r\n"):
                 d = (head + after + "\n").replace("\n", nl)
                 self.assertEqual(probs(d), [(6, "details-blank")], d)
@@ -1028,6 +1028,11 @@ class TestCheckDetails(unittest.TestCase):
             except furbish.Refused:
                 pass
             self.assertLess(time.perf_counter() - t, 3.0, d[:14])
+
+    def test_a_line_that_opens_with_a_comment_stays_raw_so_no_blank_line_is_asked_for(self):
+        for d in ("</details>\n<!-- c --> **b**\n", "<details>\n<!-- c --> **b**\n\n</details>\n"):
+            self.assertEqual(probs(d), [], d)
+            self.assertEqual(fx(d), d, d)
 
 class TestCheckSpdx(unittest.TestCase):
     def test_informal_licence_names_are_flagged(self):

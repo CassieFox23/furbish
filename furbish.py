@@ -1268,7 +1268,7 @@ def _shows_raw(line, depth, column):
     if depth and _quote_depth(line) < depth:
         return False
     body = _unquote(line, depth)
-    if len(body) - len(body.lstrip(" ")) < column:
+    if len(body) - len(body.lstrip(" ")) < column or body.lstrip().startswith("<!--"):
         return False
     rest = _comments(body)[0].strip()
     return bool(rest) and not _HTML_ONLY.fullmatch(rest) and not _HTML_RAW.match(rest)
@@ -1287,12 +1287,13 @@ def _bare_body(lines, no, depth, column):
             body, comment = body[end + 3:], False
         elif not body.strip() or len(body) - len(body.lstrip(" ")) < column:
             return None
+        led = body.lstrip().startswith("<!--")
         body, comment = _comments(body)
         rest = body.strip()
         if not rest:
             continue
         low = _mask_code(rest).lower()
-        if "<summary" in low or _HTML_RAW.match(rest):
+        if led or "<summary" in low or _HTML_RAW.match(rest):
             return None
         if not _HTML_ONLY.fullmatch(rest):
             return anchor
