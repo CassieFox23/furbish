@@ -1244,9 +1244,44 @@ def _phrase_hits(low, index):
                 break
 
 
+_NUMBER_AHEAD = r"[$\u20ac\u00a3]?\d\w*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|million|half|several|a (?:hundred|thousand|million|dozen|few|couple)"
+_SWAP_HOLDS = {key: re.compile(r"[\s*_~(\[\"'`\u201c]*(?:" + ahead + r")\b", re.I) for key, ahead in {
+    "up": "to|until|till|front|and|or|" + _NUMBER_AHEAD,
+    "out": "of|loud",
+    "down": "and|or|stream|time",
+    "back": r"and|to back|pressure|ends?|ports?|references?|traces?|slash(?:es)?|logs?|compat\w*",
+    "around": _NUMBER_AHEAD,
+    "upward": "of",
+    "upwards": "of",
+    "ahead": "of",
+    "forward": r"declarations?|references?|compat\w*",
+    "again": "and",
+    "ever": "since",
+    "with": "care|caution",
+    "of": "course",
+    "in": _NUMBER_AHEAD,
+    "in advance": "of",
+    "into groups": "of|by",
+    "to capacity": "of|" + _NUMBER_AHEAD,
+    "in number": "order|" + _NUMBER_AHEAD,
+    "exact": r"match\w*",
+    "season": "tickets?|pass(?:es)?",
+    "above": r"\w+",
+    "until later": r"\w+",
+    "of all": r"\w+",
+    "ones": r"\w+",
+    "completely": r"(?!from\b)\w+",
+    "over and done with": r"\w+",
+    "the question": r"(?!(?:whether|if|why|how|what|who|when|where)\b)\w+",
+}.items()}
+
+
 def _swap_ok(text, a, b, phrase, swap):
     old = text[a:b]
     if _negated(old) and not _negated(swap):
+        return False
+    hold = _SWAP_HOLDS.get(phrase) or _SWAP_HOLDS.get(phrase.removeprefix(swap.lower() + " "))
+    if hold and hold.match(text, b):
         return False
     start = max(text.rfind(c, 0, a) for c in ".!?;:") + 1
     if _negated(text[start:a]):

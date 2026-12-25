@@ -1522,6 +1522,45 @@ class TestWordSwaps(WordsCase):
         self.assertEqual(self.fix(once), once)
 
 
+class TestSwapsKeepTheMeaning(unittest.TestCase):
+    P = prof(words=["proselint"], word_swaps=True)
+    HELD = (
+        "Clients can connect up to three times.", "We gather up to 100 samples per run.", "Clients can connect up `to` nobody.", "They climb up and down.",
+        "The cache is empty out of the box.", "The nightly run skipped over 200 tests.", "Salt talks to the minions over port 4505.", "Run cd disc and list it.",
+        "Let it rip in peace.", "The worker exited from 3 of the 4 loops.", "The log keeps dates back to 2019.", "The retry will follow after 3 seconds.",
+        "We keep the old custom parser.", "We keep the usual custom fields.", "We check all inclusive ranges.", "The load is shared equally as the pool grows.",
+        "Return back pressure to the caller.", "Repay back to back calls.", "Errors circle around 10 times a day.", "Usage spiked upward of 200 requests.",
+        "Plan in advance of the release.", "Proceed ahead of schedule.", "It works best ever since the patch.", "Run it and repeat again and again.",
+        "We postpone until later releases.", "It is the first of all retries.", "Read those ones digits.", "Please ask the question owner.",
+        "Use the same exact match query.", "Classify into groups of 10.", "The queue is filled to capacity 8.", "Sort them few in number order.",
+        "Buy a spring season ticket.", "We are over and done with the old API.", "The values listed previously listed above the fold stay.",
+    )
+    SWAPPED = (
+        ("We connect up the two hosts.", "We connect the two hosts."),
+        ("We gather up, then stop.", "We gather, then stop."),
+        ("Please empty out the cache.", "Please empty the cache."),
+        ("Now revert back to 3.1.", "Now revert to 3.1."),
+        ("It dwindled down to nothing here.", "It dwindled to nothing here."),
+        ("First of all, run it.", "First, run it."),
+        ("I like these ones.", "I like these."),
+        ("Let me ask the question whether it runs.", "Let me ask whether it runs."),
+        ("That is the same exact error.", "That is the same error."),
+        ("It will postpone until later.", "It will postpone."),
+    )
+
+    def says(self, text):
+        return [p.message for p in furbish.check(text, self.P) if p.rule == "words"]
+
+    def test_a_swap_is_held_back_when_the_dropped_word_belongs_to_what_follows(self):
+        for t in self.HELD:
+            self.assertEqual(fx(t + "\n", self.P), t + "\n", t)
+            self.assertEqual([m for m in self.says(t + "\n") if "instead" in m], [], t)
+
+    def test_the_same_swaps_are_still_made_where_nothing_hangs_on_the_dropped_word(self):
+        for old, new in self.SWAPPED:
+            self.assertEqual(fx(old + "\n", self.P), new + "\n", old)
+
+
 class TestWordListData(unittest.TestCase):
     def test_the_lists_and_their_licences(self):
         self.assertEqual(furbish._word_lists(), ALL_LISTS)
