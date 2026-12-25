@@ -50,6 +50,16 @@ Things furbish gets wrong or doesn't check yet. None of them crashes or loses te
 - [x] A fold, then a `<script>` holding `<!--`, then a second fold: `fix` needs two runs to finish.
 - [x] The licence rule reads names inside links and file names (`COPYING.GPLv3`), and takes "Apache 2.4", the web server, for the Apache 2.0 licence.
 - [ ] Speed: on the worst made-up drafts found, `set` takes about 0.75 s and `split` about 0.6 s on a fast desktop, against 0.17 s for a normal 262 KB draft (hyperfine, 14 Nov 2026). GitHub's CI runners are about twice as slow. No single slow spot was found.
+- [ ] A list item that starts with a code fence hides the rest of the draft: after ``1. ```sh``, the command and the closing fence, a later `@someone` is not flagged.
+- [ ] A fold shown as an example in a code fence inside a list is checked as a real one: with ``- ```html`` on the item line, `fix` adds blank lines to the code.
+- [ ] Plain HTML right under `</details>`, such as `<sub>Tested on two PCs.</sub>`, is flagged although it holds no Markdown.
+- [ ] Some text that shows raw is missed: `</details>`, `<br>`, then `**Next** part`, or a `<pre>` right under `<details>` with a blank line in its log.
+- [ ] A licence badge is flagged for its picture text, as in `[![License: GPL v3](badge.svg)](LICENSE)`.
+- [ ] `check --post` grades the log inside a `<pre>`: a short Python traceback can read as grade 26.
+- [ ] `fix` says nothing about a gap it leaves alone, such as under the summary of a fold indented four spaces in a nested list.
+- [ ] When `fix` refuses because a change would alter how the draft is built, it names no line, as with an indented stack trace right under `</summary>`.
+- [ ] `fix` can need two runs when a list item with its own fold sits right under a stray `</details>`: it is not a list until the first blank line goes in.
+- [ ] A licence name furbish does not know hides the other one in a slash pair: `Fancy/GPLv2` reads as a folder.
 
 ## Ideas, not decided
 
