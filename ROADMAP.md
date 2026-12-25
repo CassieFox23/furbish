@@ -40,7 +40,7 @@ What each part does is described in [CHANGELOG.md](CHANGELOG.md).
 
 ## Known gaps
 
-Things furbish gets wrong or doesn't check yet. The likeliest ones to meet come first. None of them makes furbish crash. A few can change what a post says or shows: `fix` can add blank lines inside a code example or take the backticks off an id that isn't a commit, and `set` can drop a link. Run those two without `--write` first, and read the change.
+Things furbish gets wrong or doesn't check yet. The likeliest ones to meet come first. None of them makes furbish crash. A few can change what a post says or shows: `fix` can add blank lines inside a code example, take backticks off text that should keep them or, with word swaps on, drop a word you needed, and `set` can drop a link. Run those two without `--write` first, and read the change.
 
 - [ ] `check --post` calls some short plain sentences too hard: "Updated the documentation." reads as grade 16.
 - [ ] A command in backticks that holds a URL is flagged and nothing clears it: ``Run `git clone https://example.com/widget.git` first.``
@@ -53,6 +53,8 @@ Things furbish gets wrong or doesn't check yet. The likeliest ones to meet come 
 - [ ] A code fence that starts on a list item's own line, as in ``1. ```sh``, is not read as one. After the command and the closing fence, a later `@someone` is not flagged. A fold shown as an example in such a fence is checked as a real one, and `fix` adds blank lines to the code.
 - [ ] Plain HTML right under `</details>`, such as `<sub>Tested on two PCs.</sub>`, is flagged although it holds no Markdown.
 - [ ] `split` can offer a cut that makes no sense: "pages 3 - 5 of the report" is cut into "pages 3." and "5 of the report".
+- [ ] A `<div>` that opens on a list item's own line is not seen as an HTML block: `fix` takes the backticks off a commit sha inside it, although that text shows as it is written.
+- [ ] With the `proselint` list, `check` says to write "clock" for "time clock" in "The compile time clock is wrong.", and with `word_swaps` on `fix` makes that change.
 - [ ] `fix` does not always say what it left undone. It says nothing about a gap it leaves alone, such as under the summary of a fold indented four spaces in a nested list. When it refuses because a change would alter how the draft is built, it names no line, as with an indented stack trace right under `</summary>`.
 - [ ] Some text that shows raw is missed: `</details>`, `<br>`, then `**Next** part`, or a `<pre>` right under `<details>` with a blank line in its log.
 - [ ] `fix` can need two runs when a list item with its own fold sits right under a `</details>` or `</summary>` line: it is not a list until the first blank line goes in.
