@@ -1794,6 +1794,31 @@ class TestRunExternal(ExternalCase):
         self.assertIn("second problem", out[1].message)
         self.assertTrue(out[0].message.startswith("ex: "))
 
+    @unittest.skipUnless(hasattr(os, "killpg"), "needs process groups")
+    def test_a_checker_that_cannot_be_stopped_does_not_hold_furbish_up(self):
+        e = self.entry("import time\ntime.sleep(8)\n", fail="x")
+        real, pids = os.killpg, []
+
+        def denied(pid, sig):
+            pids.append(pid)
+            raise PermissionError(1, "Operation not permitted")
+
+        os.killpg = denied
+        t = time.perf_counter()
+        try:
+            with self.assertRaises(furbish.ExternalError) as cm:
+                furbish.run_external([e], self.draft(), timeout=0.2)
+        finally:
+            took = time.perf_counter() - t
+            os.killpg = real
+            for pid in pids:
+                try:
+                    real(pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+        self.assertIn("longer", str(cm.exception))
+        self.assertLess(took, 5)
+
     def test_nothing_matching_means_no_problems(self):
         self.assertEqual(furbish.run_external([self.entry(LINES_SCRIPT, fail="^NEVER$")], self.draft()), [])
 

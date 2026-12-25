@@ -1751,7 +1751,10 @@ def _stop(proc):
             pass
     else:
         proc.kill()
-    proc.wait()
+    try:
+        proc.wait(1)
+    except subprocess.TimeoutExpired:
+        pass
 
 
 def _signalled(signum, frame):
