@@ -969,6 +969,19 @@ class TestCheckDetails(unittest.TestCase):
             n = before.count("\n")
             self.assertIn((n + 2, "details-blank"), probs(d), before)
 
+    def test_two_folds_written_the_short_way_need_no_blank_line_between_them(self):
+        a = "<details><summary>One</summary>\n\nText.\n\n</details>\n"
+        b = "<details><summary>Two</summary>\n\nText.\n\n</details>\n"
+        for d in (a + b, "<details><summary>One</summary>a</details>\n<details><summary>Two</summary>b</details>\n", "<details><summary>One</summary></details>\n<details><summary>Two</summary></details>\n", "- item\n\n" + "".join("  " + l + "\n" for l in (a + b).rstrip("\n").split("\n")), "".join(("> " + l).rstrip(" ") + "\n" for l in (a + b).rstrip("\n").split("\n"))):
+            for nl in ("\n", "\r\n"):
+                x = d.replace("\n", nl)
+                self.assertEqual(probs(x), [], x)
+                self.assertEqual(fx(x), x, x)
+
+    def test_a_reopened_fold_on_one_line_is_still_checked(self):
+        d = "<details><summary>a</summary>x</details><details><summary>b</summary>\ntext\n</details>\n"
+        self.assertEqual(probs(d), [(1, "details-blank")])
+
     def fixed_once(self, d, expected):
         once = fx(d)
         self.assertEqual(once, expected, d)

@@ -1389,7 +1389,7 @@ def _shows_raw(line, depth, column):
     if len(body) - len(body.lstrip(" ")) < column or body.lstrip().startswith("<!--"):
         return False
     rest = _comments(body)[0].strip()
-    return bool(rest) and not _HTML_ONLY.fullmatch(rest) and not _HTML_RAW.match(rest)
+    return bool(rest) and not _HTML_ONLY.fullmatch(rest) and not _HTML_RAW.match(rest) and not _OPEN_DETAILS.match(rest)
 
 
 def _bare_body(lines, no, depth, column):
@@ -1459,12 +1459,17 @@ def _log_lines(lines, raw):
     return found
 
 
+def _closed_here(line):
+    low = _mask_code(line).lower()
+    return "</details>" in low[low.rfind("</summary>"):]
+
+
 def _find_gaps(lines, raw, inside):
     gaps, beside = {}, []
     for no, line in _outside_code(lines, raw):
         if "</" in line and "</summary>" in _mask_code(line).lower() and no < len(lines):
             depth = 0 if no in inside else _quote_depth(lines[no - 1])
-            if not _blank_under(lines[no], depth) and not _empty_fold(line, lines[no], depth):
+            if not _blank_under(lines[no], depth) and not _closed_here(line) and not _empty_fold(line, lines[no], depth):
                 gaps[no] = "summary"
     for no, body, depth, column in _contained(lines, raw, inside):
         if "<" not in body:
