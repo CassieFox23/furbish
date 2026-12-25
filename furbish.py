@@ -304,7 +304,7 @@ def _blocks(lines, footer, raw=True, spans=None, inside=None):
         line, comment = _comments(line)
         shift = base if line == whole else None
         end_col = len(line.rstrip())
-        hid = _edit(line, _code_spans(line), _hide).lower()
+        hid = _edit(line, _code_spans(line), _hide).lower() if "<" in line else ""
         if "<summary" in hid:
             summary = "</summary>" not in hid
             if raw and not html and _HTML_BLOCK.match(line):
@@ -2350,8 +2350,12 @@ def _fixable(lines, kind, parts, exempt):
     return True
 
 
+def _shape_of(blocks):
+    return [("para" if kind == "html" else kind, level, len(parts)) for kind, parts, level in blocks]
+
+
 def _shape(lines, footer, raw=True):
-    return [("para" if kind == "html" else kind, level, len(parts)) for kind, parts, level in _blocks(lines, footer, raw)]
+    return _shape_of(_blocks(lines, footer, raw))
 
 
 def _gapped(lines, crs, exempt, footer=None):
@@ -2429,7 +2433,8 @@ def fix_text(text, profile=None, exempt=frozenset(), edits=()):
     for line, column, old, rep in edits:
         at.setdefault(line, []).append((column, old, rep))
     new = list(spaced)
-    for kind, parts, _ in _blocks(spaced, footer):
+    blocks = _blocks(spaced, footer)
+    for kind, parts, _ in blocks:
         if kind in ("para", "list") and _fixable(spaced, kind, parts, exempt):
             joined = "\n".join(content for _, content, _ in parts)
             out = _unwrap(_apply_edits(joined, parts, origin, at) if at else joined)
@@ -2450,7 +2455,7 @@ def fix_text(text, profile=None, exempt=frozenset(), edits=()):
                 if piece != content and _same_structure(src, edited):
                     new[no - 1] = edited
     tags = [("+", None) if i is None else ("=" if new[k] == lines[i] else "~", i) for k, i in enumerate(origin)]
-    if new != lines and (_shape(new, footer, False) != _shape(lines, footer, False) or _shape(new, footer) != _shape(spaced, footer)):
+    if new != lines and (_shape(new, footer, False) != _shape(lines, footer, False) or _shape(new, footer) != _shape_of(blocks)):
         raise Refused(["the changes would alter how the draft is built, so furbish changed nothing"])
     joined = "\n".join(l + "\r" if c else l for l, c in zip(new, ends))
     return Fixed(joined, lines, new, tags)

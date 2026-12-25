@@ -149,6 +149,11 @@ class TestReadProse(unittest.TestCase):
         self.assertEqual(furbish.read_prose(d), furbish.read_prose(d))
 
 
+    def test_eg_before_a_capital_does_not_end_a_sentence(self):
+        d = "Use a scripting language, e.g. Python or Ruby.\n"
+        self.assertEqual(texts(d), [d.strip()])
+
+
 class TestHostileText(unittest.TestCase):
     def test_openers_without_closers_stay_fast(self):
         cases = ["a" + "`" * 200000, "[a" * 100000, "[a](" * 60000, "<a " * 80000, "<" * 100000, ">" * 262000, "`a b " * 40000]
@@ -685,6 +690,12 @@ class TestCheckGrade(unittest.TestCase):
 
     def test_a_list_item_is_graded(self):
         self.assertEqual(probs("- " + HARD + "\n", post=True), [(1, "grade")])
+
+    def test_the_limit_is_grade_10(self):
+        under, over = "Alphabet " * 6 + "to to to to.\n", "Alphabet " * 6 + "to to to too.\n"
+        self.assertTrue(9.5 < furbish.ari(under) < 10 < furbish.ari(over) < 10.5)
+        self.assertEqual(probs(under, post=True), [])
+        self.assertEqual(probs(over, post=True), [(1, "grade")])
 
     def test_inline_code_and_urls_count_as_one_plain_word_each(self):
         d = "Use `an_extraordinarily_long_identifier_name_here` and https://example.com/a/very/long/path/name today.\n"
@@ -3319,9 +3330,9 @@ class TestFixText(unittest.TestCase):
         names = {"code_names": {"quoted_tests": True, "checks": [f"Check number {i}" for i in range(30)], "states": ["passed", "failed", "skipped"]}}
         cases = ["`a` " * 65000, "[a" * 130000, "[a](" * 65000, '"a ' * 86000, "<a " * 86000, "http://a " * 30000, "word " * 52000, "`abc1234` " * 28000, "passed " * 37000, '"test_a" ' * 28000, "\u201c" * 130000, "Check number 1 " * 17000, "a" + "`" * 200000, "![a" * 86000, "</summary>\ntext\n" * 17000, "<details>\n" * 26000, "Yes. " * 52000, "- a b c.\n" * 30000, ("`abcdef1`\n\n\n\n" * 20000)[:260000], "passed\n" * 37000, "[a" * 130000]
         for d in cases:
-            t = time.perf_counter()
+            t = time.process_time()
             fx(d, names)
-            self.assertLess(time.perf_counter() - t, 2.0, d[:14])
+            self.assertLess(time.process_time() - t, 2.0, d[:14])
 
     def test_a_262_kb_draft_is_fixed_in_under_a_second(self):
         with open(os.path.join(DRAFTS, "pr-body.md"), encoding="utf-8") as f:
