@@ -901,6 +901,26 @@ class TestCheckDetails(unittest.TestCase):
             self.assertEqual(probs(d), [(n + 2, "details-blank")], before)
 
 
+    def test_a_bare_quote_line_counts_as_the_blank_line_in_a_quoted_fold(self):
+        for d in ("> <details>\n> <summary>x</summary>\n>\n> body\n>\n> </details>\n", "> <details>\n> <summary>x</summary>\n>   \n> body\n> </details>\n", "> > <details>\n> > <summary>x</summary>\n> >\n> > body\n> > </details>\n", ">><summary>x</summary>\n>>\n>>body\n", "> > <summary>x</summary>\n>\n> body\n", "> <details><summary>x</summary>\n>\n> body\n", "- > <summary>x</summary>\n  >\n  > body\n", "> <summary>x</summary>\n\nbody\n"):
+            for nl in ("\n", "\r\n"):
+                x = d.replace("\n", nl)
+                self.assertEqual(probs(x), [], x)
+                self.assertEqual(fx(x), x, x)
+
+    def test_a_quoted_fold_with_no_blank_line_is_flagged_and_left_for_its_writer(self):
+        for d, n in (("> <details>\n> <summary>x</summary>\n> body\n> </details>\n", 2), ("> > <summary>x</summary>\n> > body\n", 1), ("> <summary>x</summary>\n> > deeper\n", 1), ("> <summary>x</summary>\nbody\n", 1)):
+            self.assertEqual(probs(d), [(n, "details-blank")], d)
+            self.assertEqual(fx(d), d, d)
+        (p,) = furbish.check("> <summary>x</summary>\n> body\n")
+        self.assertIn("in a quote, that is a line holding only the > marks", p.message)
+        (p,) = furbish.check("<summary>x</summary>\nbody\n")
+        self.assertNotIn("quote", p.message)
+
+    def test_a_quote_mark_in_an_unquoted_fold_is_not_a_blank_line(self):
+        for d, n in (("<details>\n<summary>x</summary>\n>\nbody\n", 2), ("<details>\n> <summary>x</summary>\n>\nbody\n", 2)):
+            self.assertEqual(probs(d), [(n, "details-blank")], d)
+
 class TestCheckSpdx(unittest.TestCase):
     def test_informal_licence_names_are_flagged(self):
         for d in ["Licensed under GPLv2.", "It is AGPLv3 code.", "We use LGPLv2.1 here.", "The GPL 3 text.", "GPL v3 or later.", "Plain GPL3 here.", "Apache 2.0 licence.", "Apache License 2.0 here.", "Released as BSD 3-clause."]:

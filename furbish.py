@@ -23,6 +23,7 @@ _UNDERLINE = re.compile(r" {0,3}(?:=+|-+)[ \t]*")
 _TABLE_DELIM = re.compile(r"\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?")
 _REFDEF = re.compile(r" {0,3}\[(?!\^)[^\]]+\]:[ \t]*\S")
 _FOOTNOTE = re.compile(r" {0,3}\[\^[^\]\s]+\]:[ \t]*")
+_QUOTE = re.compile(r"[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?((?:>[ \t]*)+)")
 _SPACES = re.compile(r"\s+")
 _STOPS = re.compile(r"[.!?]")
 _ABBR = {"e.g.", "i.e.", "vs.", "cf.", "mr.", "mrs.", "ms.", "dr.", "st."}
@@ -134,7 +135,7 @@ def _raw_part(blocks, cur, no, line, base, footer):
     return cur
 
 
-def _blocks(lines, footer, raw=True, spans=None):
+def _blocks(lines, footer, raw=True, spans=None, inside=None):
     blocks = []
     cur = None
     fence = None
@@ -200,6 +201,8 @@ def _blocks(lines, footer, raw=True, spans=None):
             summary = "</summary>" not in hid
             if raw and not html and _HTML_BLOCK.match(line):
                 html = 6
+            if html and inside is not None:
+                inside.add(no)
             cur = None
             continue
         stripped = line.strip()
@@ -212,6 +215,8 @@ def _blocks(lines, footer, raw=True, spans=None):
         if raw and not html and stripped[0] == "<" and (_HTML_BLOCK.match(line) or (cur is None and _HTML_TAG_LINE.fullmatch(line))):
             html = 6
         if html:
+            if inside is not None:
+                inside.add(no)
             if _HTML_ONLY.fullmatch(stripped):
                 cur = None
             elif cur and cur[0] == "html":
@@ -1213,13 +1218,26 @@ def _raw_html_lines(lines, footer):
     return spans
 
 
+def _quote_depth(line):
+    m = _QUOTE.match(line)
+    return m.group(1).count(">") if m else 0
+
+
+def _blank_under(line, depth):
+    return not line.strip() or (not line.strip(" \t>") and line.count(">") <= depth)
+
+
 def _details_gaps(lines, footer):
     if not any("</" in line for line in lines):
         return []
+    raw, inside = set(), set()
+    _blocks(lines, footer, spans=raw, inside=inside)
     out = []
-    for no, line in _outside_code(lines, _raw_html_lines(lines, footer)):
-        if "</" in line and "</summary>" in _mask_code(line).lower() and no < len(lines) and lines[no].strip():
-            out.append(no)
+    for no, line in _outside_code(lines, raw):
+        if "</" in line and "</summary>" in _mask_code(line).lower() and no < len(lines):
+            depth = 0 if no in inside else _quote_depth(lines[no - 1])
+            if not _blank_under(lines[no], depth):
+                out.append(no)
     if out:
         at = set(out)
         spaced, blank = [], {}
@@ -1234,7 +1252,13 @@ def _details_gaps(lines, footer):
 
 
 def _rule_details(lines, footer):
-    return [Problem(no, "", "details-blank", "a blank line is needed after </summary> or the text inside will not be formatted") for no in _details_gaps(lines, footer)]
+    out = []
+    for no in _details_gaps(lines, footer):
+        message = "a blank line is needed after </summary> or the text inside will not be formatted"
+        if _quote_depth(lines[no - 1]):
+            message += "; in a quote, that is a line holding only the > marks"
+        out.append(Problem(no, "", "details-blank", message))
+    return out
 
 
 def _cleaned(text):

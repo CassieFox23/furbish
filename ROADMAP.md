@@ -45,7 +45,7 @@ Things furbish gets wrong or doesn't check yet. None of them crashes or loses te
 - [ ] Text straight after `</details>` with no blank line shows as raw Markdown on GitHub, and nothing checks for it.
 - [ ] A fold with no `<summary>` shows its body as raw Markdown on GitHub, and nothing checks for it.
 - [ ] An empty fold (a summary and nothing else) is asked for a blank line it doesn't need.
-- [ ] A fold inside a quote is flagged even when its `>` line is blank, and `fix` can't clear it.
+- [x] A fold inside a quote is flagged even when its `>` line is blank, and `fix` can't clear it.
 - [ ] A `<pre>`, `<script>`, `<style>` or `<textarea>` block is only seen when it starts at the left margin. In a list item or a quote, the fold rule still asks for a blank line inside it, where GitHub would show it as an empty line.
 - [ ] A fold, then a `<script>` holding `<!--`, then a second fold: `fix` needs two runs to finish.
 - [ ] The licence rule reads names inside links and file names (`COPYING.GPLv3`), and takes "Apache 2.4", the web server, for the Apache 2.0 licence.

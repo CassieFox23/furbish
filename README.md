@@ -94,7 +94,7 @@ python3 furbish.py fix draft.md --write
 
 Lines starting with `-` are the old text and `+` the new. Without `--write` it also says that nothing was written.
 
-On its own it does two things. It takes the backticks off a lone commit id (in lower case) or web address, and it adds the blank line GitHub needs after a `<details>` summary. Your config can ask for more:
+On its own it does two things. It takes the backticks off a lone commit id (in lower case) or web address, and it adds the blank line GitHub needs after a `<details>` summary. A fold inside a quote is yours to fix, because `fix` leaves quotes alone: there the blank line is a line holding only `>`. Your config can ask for more:
 
 - test names, CI check names and CI results such as `passed`, put in code formatting
 - a wordy phrase swapped for a shorter one, such as "exact same" to "same"
