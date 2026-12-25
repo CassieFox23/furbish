@@ -1117,6 +1117,31 @@ class TestCheckSpdx(unittest.TestCase):
         for d in ["Licensed under GPL-2.0-only.", "It is AGPL-3.0-or-later code.", "BSD-3-Clause here.", "Apache-2.0 here.", "The GPL is a licence.", "MIT licensed.", "Uses LGPL-2.1-or-later."]:
             self.assertEqual(probs(d + "\n"), [], d)
 
+    def test_names_in_urls_and_link_targets_pass(self):
+        for d in ["See https://example.com/licenses/GPLv3 first.", "See <https://example.com/GPLv3> first.", "[the text](https://example.com/GPLv3)", "[the text](GPLv3)", "![a badge](https://img.example.com/GPL_3?name=Apache 2)", "[the terms](<Apache 2.0 terms>)", "[1]: https://example.com/GPLv3", "Read [this](docs/BSD 3-clause)."]:
+            self.assertEqual(probs(d + "\n"), [], d)
+
+    def test_a_loose_name_in_link_text_is_flagged(self):
+        for d in ["[GPLv3](https://example.com)", "[Apache 2.0](LICENSE)", "Under [the GPL v3 terms](https://example.com/x).", "[COPYING](https://example.com) is GPLv3."]:
+            self.assertEqual(probs(d + "\n"), [(1, "spdx")], d)
+
+    def test_names_in_file_names_and_paths_pass(self):
+        for d in ["See COPYING.GPLv3 for it.", "Added LICENSE-GPLv3.txt here.", "Added LICENSE-GPLv3 here.", "Added license_GPL3 and LICENCE-LGPLv2.1 here.", "Moved to licenses/GPLv3/ now.", "Moved to licenses/GPLv3 now.", "Moved to licenses\\GPLv3 now.", "The GPLv3/ folder.", "Read GPLv3.txt first.", "Read GPLv2.1.md first.", "Read GPLv3+.txt first.", "Read docs/GPL/GPLv3 first.", "Read [GPLv3.txt](x) first.", "See COPYING.Lesser GPL3.", "The file my.Apache 2.0 here.", "See licenses/BSD 3-clause."]:
+            self.assertEqual(probs(d + "\n"), [], d)
+
+    def test_names_in_prose_next_to_punctuation_are_flagged(self):
+        for d in ["It is GPLv3.", "It is GPLv3. Then more.", "It is free (GPLv3).", "It is free [GPLv3].", "Ship it under GPLv3...", "This is non-GPLv3 code.", "It is GPLv3-compatible? No: GPL 3, then.", "Dual MIT/Apache 2.0 here.", "Dual GPLv3/MIT.", "It is Apache 2.0.", "It is Apache 2.0-compatible.", "It is GPLv3\\"]:
+            self.assertIn((1, "spdx"), probs(d + "\n"), d)
+        self.assertEqual(len(furbish.check("Pick GPLv2/GPLv3 or GPL/LGPLv3 here.\n")), 3)
+
+    def test_apache_server_versions_pass(self):
+        for d in ["It runs on Apache 2.4 now.", "It runs on Apache 2.4.", "Upgrade to Apache 2.4.62 today.", "We had Apache 2.0.65 then.", "Apache 2.2 and Apache 2.x work.", "Apache v2.4 is up.", "Apache version 2.4 is up.", "Apache/2.4.62 is the header.", "The Apache 2.4 (web server) config."]:
+            self.assertEqual(probs(d + "\n"), [], d)
+
+    def test_apache_licence_forms_are_flagged(self):
+        for d in ["Apache 2", "Apache 2.", "Apache 2.0", "Apache 2.0+", "Apache v2.0.", "Apache, v2.0", "Apache version 2", "Apache License 2.0", "Apache License, version 2.0.", "Under Apache 2, not Apache 2.4."]:
+            self.assertEqual(probs(d + "\n"), [(1, "spdx")], d)
+
     def test_code_is_ignored(self):
         self.assertEqual(probs("`GPLv2` is wrong.\n"), [])
         self.assertEqual(probs("```\nGPLv2\n```\n"), [])
@@ -1511,6 +1536,14 @@ class TestCheckStaysFast(unittest.TestCase):
                 t = time.perf_counter()
                 furbish.check(d, self.P, post)
                 self.assertLess(time.perf_counter() - t, 2.0, d[:14])
+
+    def test_licence_near_misses_stay_fast(self):
+        units = ["Apache 2.4 ", "Apache 2.0.65 ", "Apache License version ", "GPL ", "GPL v", "Lesser ", "licenses/GPL 3/", "GPLv3/", "a.GPL 3 ", "LICENSE-GPL3 ", "GPL3.x ", "BSD 3-clause.x ", "[x](GPL 3) ", "](GPL 3", "https://x/GPL3 ", "MIT/Apache 2.0 "]
+        for unit in units:
+            d = (unit * (262000 // len(unit) + 1))[:262000]
+            t = time.perf_counter()
+            furbish.check(d)
+            self.assertLess(time.perf_counter() - t, 1.0, unit)
 
 
 class TestCheckCli(ConfigCase):

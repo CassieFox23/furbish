@@ -932,10 +932,15 @@ Problem = namedtuple("Problem", "line sid rule message")
 
 _MENTION = re.compile(r"(?<!\w)@[A-Za-z0-9][A-Za-z0-9-]*")
 _SPDX_PATTERNS = (
-    re.compile(r"\b(?:(?:Lesser|lesser|Library|Affero|affero) )?[AL]?GPL ?v?[0-9](?:\.[0-9])?\+?(?![\w-]|\.[0-9])"),
-    re.compile(r"\bApache(?: License)?,? (?:v|version )?2(?:\.0)?\b"),
-    re.compile(r"\bBSD [23](?:-| )[Cc]lause\b"),
+    re.compile(r"\b(?:(?:Lesser|lesser|Library|Affero|affero) )?[AL]?GPL ?v?[0-9](?:\.[0-9])?\+?(?![\w-]|\+?\.\w)"),
+    re.compile(r"\bApache(?: License)?,? (?:v|version )?2(?:\.0)?\b(?!\.\w)"),
+    re.compile(r"\bBSD [23](?:-| )[Cc]lause\b(?!\.\w)"),
 )
+_LICENCE_ID = r"(?:MIT|MPL|ISC|BSD|Apache|[AL]?GPL)(?:[ -]?v?[0-9](?:\.[0-9])?\+?)?"
+_LICENCE_BEFORE = re.compile(r"(?<![\w./\\-])" + _LICENCE_ID + r"/$")
+_LICENCE_AFTER = re.compile("/" + _LICENCE_ID + r"(?![\w/\\]|\.\w)")
+_PATH_BEFORE = re.compile(r"(?:\w\.|[/\\]|(?i:licen[cs]e|copying)-)$")
+_PATH_AFTER = re.compile(r"/|\\\w")
 _SHA_RE = re.compile(r"[0-9a-fA-F]{7,40}")
 _LABEL_RE = re.compile(r"^(\*\*|__)[^*_]{1,40}?(:(\*\*|__)|(\*\*|__):)\s*")
 _BARE_URL_RE = re.compile(r"https?://\S+")
@@ -1299,14 +1304,24 @@ def _gpl_advice(name, later):
     return f"{name} is an informal licence name; use the SPDX licence id {family}-{version}-only, or {family}-{version}-or-later if any later version is allowed too"
 
 
+def _in_path(line, start, end):
+    before = line[max(0, start - 20):start]
+    if _PATH_BEFORE.search(before) and not _LICENCE_BEFORE.search(before):
+        return True
+    after = line[end:end + 20]
+    return bool(_PATH_AFTER.match(after)) and not _LICENCE_AFTER.match(after)
+
+
 def _rule_spdx(outside):
     out = []
     for no, line in outside:
         if "GPL" not in line and "Apache" not in line and "BSD" not in line:
             continue
-        masked = _mask_code(line)
+        masked = _mask(line)
         for pat in _SPDX_PATTERNS:
             for m in pat.finditer(masked):
+                if _in_path(masked, m.start(), m.end()):
+                    continue
                 name = m.group(0)
                 if "GPL" in name:
                     later = _OR_LATER.match(masked, m.end())
