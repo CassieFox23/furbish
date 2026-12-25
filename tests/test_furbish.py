@@ -982,6 +982,15 @@ class TestCheckDetails(unittest.TestCase):
         d = "<details><summary>a</summary>x</details><details><summary>b</summary>\ntext\n</details>\n"
         self.assertEqual(probs(d), [(1, "details-blank")])
 
+    def test_a_quote_inside_a_list_item_does_not_end_the_item(self):
+        d = "- item\n  <details><summary>x</summary>\n\n  > quoted\n\n  </details>\n- next\n"
+        for x in (d, d.replace("\n", "\r\n"), "1. item\n\n   <details>\n   <summary>x</summary>\n\n   > quoted\n   > > deeper\n\n   </details>\n2. next\n", "> - item\n>   <details>\n>\n>   > quoted\n>\n>   </details>\n> - next\n"):
+            self.assertEqual(probs(x), [], x)
+            self.assertEqual(fx(x), x, x)
+        self.fixed_once("- item\n  <details><summary>x</summary>\n  > quoted\n\n  </details>\n- next\n", "- item\n  <details><summary>x</summary>\n\n  > quoted\n\n  </details>\n- next\n")
+        d = "- item\n  <details><summary>x</summary>\n\n  > quoted\n\n  </details>\n  Text.\n"
+        self.assertEqual(probs(d), [(6, "details-blank")])
+
     def fixed_once(self, d, expected):
         once = fx(d)
         self.assertEqual(once, expected, d)

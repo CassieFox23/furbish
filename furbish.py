@@ -1355,12 +1355,18 @@ def _unquote(line, depth):
 
 
 def _contained(lines, skip, inside):
-    column, fence, level = [], None, 0
+    column, fence, level, held = [], None, 0, {}
     for no, line in _outside_code(lines, skip):
         depth = 0 if no in inside else _quote_depth(line)
         body = _unquote(line, depth)
-        if depth != level:
+        if depth > level:
+            outer = _unquote(line, level)
+            margin = len(outer) - len(outer.lstrip(" "))
+            held[level] = [c for c in column if c <= margin]
             column, fence, level = [], None, depth
+        elif depth < level:
+            column, fence, level = held.get(depth, []), None, depth
+            held = {k: v for k, v in held.items() if k < depth}
         if fence:
             if _fence_close(body, *fence):
                 fence = None
