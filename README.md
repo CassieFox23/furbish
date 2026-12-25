@@ -23,7 +23,9 @@ With no config at all, `check` looks for:
 - a draft longer than GitHub allows (65,536, counted in bytes to be safe)
 - @ mentions, which ping people
 - a commit id (sha) or a web address inside backticks, where GitHub won't turn it into a link
-- a collapsed `<details>` section missing a blank line GitHub needs (after its summary, after its closing `</details>`, or after `<details>` when it has no summary), and text on the same line as that closing tag
+- a collapsed `<details>` section missing a blank line GitHub needs (after its summary, after its closing `</details>`, or after `<details>` when it has no summary), and text on the same line as that closing tag or as a `<details>` with no summary beside it
+- a `<summary>` that never closes, which pulls the text after it into the title
+- a comment that starts a line with `<!--` and never closes, which hides the rest of the post
 - a loose GPL, Apache or BSD licence name, like `Apache 2.0` where the standard SPDX id is `Apache-2.0`
 - with `--post`, sentences that read at grade 10 or harder
 
