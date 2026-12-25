@@ -25,7 +25,7 @@ The detail of each piece is in [CHANGELOG.md](CHANGELOG.md).
 - [x] The reader: finds the sentences in a draft the way GitHub reads it, skipping code, comments, tables, fold titles and the footer, and numbers them S1, S2 and so on. Every command reads a draft the same way.
 - [x] Config: rules per repo, and per kind of post inside a repo, in one file ([CONFIG.md](CONFIG.md)). A mistake names the file and the setting.
 - [x] `check`: prints only the problems. It covers length, reading grade, shas and links in backticks, blank lines in folds, loose licence names, @ mentions, the TL;DR, the footer, and banned or private words.
-- [x] Outside checkers: Vale, Harper, or any tool that prints one problem per line. Each is stopped after 60 seconds or 64 MB of output.
+- [x] Outside checkers: Vale, Harper, or any tool that prints one problem per line. Each is stopped after 60 seconds, or after 64 MB of normal output or of error output.
 - [x] `set`: swaps one sentence by its id, and refuses a rewrite that drops a number, sha, code or a "not" that has to stay.
 - [x] `fix`: only safe, mechanical edits, shown first and written only with `--write`. A second run changes nothing.
 - [x] `split`: suggests where a hard sentence could be cut in two.

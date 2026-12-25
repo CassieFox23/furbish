@@ -666,7 +666,7 @@ def _validate_code_names(cn, repo):
     for key, names in (("checks", checks), ("states", states)):
         for name in names:
             if not re.match(r"\w", name):
-                raise ConfigError(f"{key} in {repo} has {name!r}, and every name must start with a letter or a digit")
+                raise ConfigError(f"{key} in {repo} has {name!r}, and every name must start with a letter, a digit or _")
     return {"quoted_tests": quoted_tests, "checks": list(checks), "states": list(states)}
 
 
