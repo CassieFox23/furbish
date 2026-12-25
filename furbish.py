@@ -1361,9 +1361,9 @@ def _rule_code_spans(outside):
                 out.append(Problem(no, "", "url-in-code", "a URL belongs outside backticks so it becomes a link"))
             case = _sha_case(content)
             if case == "lower":
-                out.append(Problem(no, "", "sha", f"{content} is a commit sha in backticks; write it bare, because GitHub only links a bare sha"))
+                out.append(Problem(no, "", "sha", f"{content} looks like a commit id (sha) in backticks; if it is one, write it bare, because GitHub only links a bare sha"))
             elif case:
-                out.append(Problem(no, "", "sha", f"{content} looks like a commit sha in backticks; if it is one, write it bare and in lower case, because GitHub only links a bare lower-case sha"))
+                out.append(Problem(no, "", "sha", f"{content} looks like a commit id (sha) in backticks; if it is one, write it bare and in lower case, because GitHub only links a bare lower-case sha"))
     return out
 
 

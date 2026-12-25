@@ -823,6 +823,11 @@ class TestCheckShaAndUrlInCode(unittest.TestCase):
         (p,) = furbish.check("Fixed in `c1217e711` today.\n")
         self.assertNotIn("lower case", p.message)
 
+    def test_the_sha_message_does_not_claim_to_know(self):
+        for code in ("c0000005", "3f4e5a6b7c8d", "C0000005"):
+            (p,) = furbish.check(f"It stopped with `{code}` each time.\n")
+            self.assertTrue(p.message.startswith(f"{code} looks like a commit id (sha) in backticks; if it is one, write it bare"), p.message)
+
     def test_things_that_are_not_shas_pass(self):
         for d in ["Fixed in c1217e711 today.\n", "Word `deadbeef` here.\n", "Count `1234567` here.\n", "Short `abc123` here.\n", "Mixed `c1217e711 and more` here.\n", "```\nfixed `c1217e711`\n```\n"]:
             self.assertEqual(probs(d), [], d)

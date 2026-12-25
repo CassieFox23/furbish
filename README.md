@@ -66,7 +66,7 @@ python3 furbish.py check draft.md
 
 ```
 draft.md:3: @someone is an @ mention, which pings that person
-draft.md:5: c1217e711 is a commit sha in backticks; write it bare, because GitHub only links a bare sha
+draft.md:5: c1217e711 looks like a commit id (sha) in backticks; if it is one, write it bare, because GitHub only links a bare sha
 ```
 
 Each line gives the file, the line number and the problem. Add `--post` just before you post, to grade each sentence too. Those lines also give the sentence's number, like `S1`, which `set` uses:
