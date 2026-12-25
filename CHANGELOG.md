@@ -4,6 +4,16 @@ Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Added
+
+- `check` reports a comment that starts a line with `<!--` and never closes. GitHub hides everything after it.
+- `check` reports a `<summary>` that never closes. The text after it becomes part of the title.
+- `check` reports text on the same line as a `<details>` that has no summary there. It would not be formatted.
+
+### Fixed
+
+- Text below a comment line right after `</details>` is now reported, and `fix` adds the blank line it needs.
+
 ## 0.1.0 - 2026-12-25
 
 The first release. furbish checks and tidies GitHub pull request and issue drafts. It needs Python 3.11 or newer and only the standard library, and it never goes online itself.

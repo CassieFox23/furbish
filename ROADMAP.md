@@ -24,7 +24,7 @@ What each part does is described in [CHANGELOG.md](CHANGELOG.md).
 
 - [x] The reader: finds the sentences in a draft the way GitHub reads it, skipping code, comments, tables, fold titles and the footer, and numbers them S1, S2 and so on. It knows GitHub's HTML blocks, and finds `<pre>`, `<script>`, `<style>` and `<textarea>` inside lists and quotes too. Every command reads a draft the same way.
 - [x] Config: rules per repo, and per kind of post inside a repo, in one file ([CONFIG.md](CONFIG.md)). A mistake names the file and the setting.
-- [x] `check`: prints only the problems. It covers length, reading grade, shas and links in backticks, blank lines in and after folds, loose licence names (but not in a web address, a file name or a server version such as `Apache 2.4`), @ mentions, the TL;DR, the footer, and banned or private words.
+- [x] `check`: prints only the problems. It covers length, reading grade, shas and links in backticks, blank lines in and after folds, text beside a fold's tags, comments and fold titles that never close, loose licence names (but not in a web address, a file name or a server version such as `Apache 2.4`), @ mentions, the TL;DR, the footer, and banned or private words.
 - [x] Outside checkers: Vale, Harper, or any tool that prints one problem per line. Each is stopped after 60 seconds, or after 64 MB of normal output or of error output.
 - [x] `set`: swaps one sentence by its id, and refuses a rewrite that drops a number, sha, code or a "not" that has to stay.
 - [x] `fix`: only safe, mechanical edits, shown first and written only with `--write`. A second run changes nothing, bar the case under Known gaps.
@@ -58,7 +58,8 @@ Things furbish gets wrong or doesn't check yet. The likeliest ones to meet come 
 - [ ] `fix` does not always say what it left undone. It says nothing about a gap it leaves alone, such as under the summary of a fold indented four spaces in a nested list. When it refuses because a change would alter how the draft is built, it names no line, as with an indented stack trace right under `</summary>`.
 - [ ] Some text that shows raw is missed: `</details>`, `<br>`, then `**Next** part`, or a `<pre>` right under `<details>` with a blank line in its log.
 - [ ] `fix` can need two runs when a list item with its own fold sits right under a `</details>` or `</summary>` line: it is not a list until the first blank line goes in.
-- [ ] A `<!--` in the middle of a line that never closes hides a later `@someone` from the mention rule, though GitHub likely shows it.
+- [ ] A `<!--` in the middle of a line that never closes hides a later `@someone` from the mention rule, though GitHub shows it.
+- [ ] Two kinds of open comment are missed: a `<!--` in the middle of a line inside an HTML block, and one that Markdown cuts short, such as a comment with a blank line in it right under `</details>`, with another blank line after it. Both can hide the rest of the post.
 - [ ] "Fig. 3" ends a sentence, so "See Fig. 3 for more." is read as two.
 - [ ] Speed: on the worst made-up 262 KB drafts found, `fix` takes about 1.3 s of CPU time, `check --post` 1 s, `split` 0.9 s and `set` 0.8 s, with every word list and most other rules on. An ordinary draft of that size takes a quarter of a second or less (Python 3.14 on a fast desktop, 25 December 2026).
 

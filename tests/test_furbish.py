@@ -1090,11 +1090,11 @@ class TestCheckDetails(unittest.TestCase):
             furbish.check(d)
             self.assertLess(time.process_time() - t, 1.5, d[:30])
 
-    def fixed_once(self, d, expected):
+    def fixed_once(self, d, expected, left=()):
         once = fx(d)
         self.assertEqual(once, expected, d)
         self.assertEqual(fx(once), once, d)
-        self.assertEqual(probs(once), [], d)
+        self.assertEqual(probs(once), list(left), d)
 
     def test_text_straight_after_a_closing_details_tag_is_flagged_and_fixed(self):
         head = "<details>\n<summary>Log</summary>\n\nBody.\n\n</details>\n"
@@ -1178,7 +1178,7 @@ class TestCheckDetails(unittest.TestCase):
         self.fixed_once("<details>\nFixed in `abc1234`.\n</details>\n", "<details>\n\nFixed in abc1234.\n</details>\n")
 
     def test_a_fold_with_no_summary_that_is_already_fine_is_quiet(self):
-        for d in ("<details>\n\nBody.\n\n</details>\n", "<details>\n   \nBody.\n", "<details>\n</details>\n", "<details></details>\n", "<details>", "<details>\n", "<details>\n<br>\n\nBody.\n", "<details>\n<!-- note -->\n\nBody.\n", "<details>\n<!--\nBody.\n", "<details>\n\n<summary>x</summary>\n\nBody.\n", "<details>\n<summary>x</summary>\n\nBody.\n", "<details><summary>x</summary>\n\nBody.\n", "<details>\n<summary>\nTitle\n</summary>\n\nBody.\n", "</details><details>\n<summary>x</summary>\n\nBody.\n", "</details> <details><summary>x</summary>\n\nBody.\n", "<details>\n<pre>\nlog\n</pre>\n</details>\n", "<details>\n<details>\n<summary>x</summary>\n\nB.\n", "> <details>\n>\n> Body.\n", "> <details>\nBody.\n", "- <details>\nBody.\n", "The <details>\ntag folds text.\n", "`<details>`\nfolds text.\n", "```\n<details>\nBody.\n```\n", "<!--\n<details>\nBody.\n-->\n", "Text.\n\n    <details>\n    Body.\n", "<pre>\n<details>\nBody.\n</pre>\n", "> ```\n> <details>\n> Body.\n> ```\n", "<details>Body.\n\n</details>\n"):
+        for d in ("<details>\n\nBody.\n\n</details>\n", "<details>\n   \nBody.\n", "<details>\n</details>\n", "<details></details>\n", "<details>", "<details>\n", "<details>\n<br>\n\nBody.\n", "<details>\n<!-- note -->\n\nBody.\n", "<details>\n\n<summary>x</summary>\n\nBody.\n", "<details>\n<summary>x</summary>\n\nBody.\n", "<details><summary>x</summary>\n\nBody.\n", "<details>\n<summary>\nTitle\n</summary>\n\nBody.\n", "</details><details>\n<summary>x</summary>\n\nBody.\n", "</details> <details><summary>x</summary>\n\nBody.\n", "<details>\n<pre>\nlog\n</pre>\n</details>\n", "<details>\n<details>\n<summary>x</summary>\n\nB.\n", "> <details>\n>\n> Body.\n", "> <details>\nBody.\n", "- <details>\nBody.\n", "The <details>\ntag folds text.\n", "`<details>`\nfolds text.\n", "```\n<details>\nBody.\n```\n", "<!--\n<details>\nBody.\n-->\n", "Text.\n\n    <details>\n    Body.\n", "<pre>\n<details>\nBody.\n</pre>\n", "> ```\n> <details>\n> Body.\n> ```\n"):
             self.assertEqual(probs(d), [], d)
             self.assertEqual(fx(d), d, d)
 
@@ -1209,15 +1209,16 @@ class TestCheckDetails(unittest.TestCase):
             d = first.format(gap="", inside=inside, end=end) + second.format(gap="")
             good = first.format(gap="\n", inside=inside, end=end) + second.format(gap="\n")
             n = d[:d.index("<summary>B")].count("\n") + 1
+            c, after = (x[:x.index("<!--")].count("\n") + 1 for x in (d, good))
             for nl in ("\n", "\r\n"):
-                self.assertEqual(probs(d.replace("\n", nl)), [(2, "details-blank"), (n, "details-blank")], d)
-                self.fixed_once(d.replace("\n", nl), good.replace("\n", nl))
+                self.assertEqual(probs(d.replace("\n", nl)), [(2, "details-blank"), (c, "comment-open"), (n, "details-blank")], d)
+                self.fixed_once(d.replace("\n", nl), good.replace("\n", nl), [(after, "comment-open")])
 
     def test_three_folds_hidden_one_behind_another_take_one_run(self):
         one = "<details>\n<summary>{n}</summary>\n{gap}<script>\n<!--\n</script>\n</details>\n\n"
         d = "".join(one.format(n=n, gap="") for n in "ABC")
-        self.assertEqual(probs(d), [(2, "details-blank"), (9, "details-blank"), (16, "details-blank")])
-        self.fixed_once(d, "".join(one.format(n=n, gap="\n") for n in "ABC"))
+        self.assertEqual(probs(d), [(2, "details-blank"), (4, "comment-open"), (9, "details-blank"), (16, "details-blank")])
+        self.fixed_once(d, "".join(one.format(n=n, gap="\n") for n in "ABC"), [(5, "comment-open")])
 
     def test_many_hidden_folds_stay_fast(self):
         for d in ("<details>\n<summary>x</summary>\n<script>\n<!--\n</script>\n</details>\n\n" * 4000, "<summary>x</summary>\n<script>\n<!--\n</script>\n\n" * 6000):
@@ -1228,6 +1229,56 @@ class TestCheckDetails(unittest.TestCase):
             except furbish.Refused:
                 pass
             self.assertLess(time.process_time() - t, 3.0, d[:14])
+
+    def test_a_comment_line_under_a_closing_details_tag_does_not_hide_the_text_below_it(self):
+        head = "<details>\n<summary>Log</summary>\n\nBody.\n\n</details>\n"
+        for note in ("<!-- note -->\n", "<!--\nnote\n-->\n", "<!-- a -->\n<!-- b -->\n", "<!--\n\nnote\n-->\n"):
+            for nl in ("\n", "\r\n"):
+                d = (head + note + "**bold** text\n").replace("\n", nl)
+                self.assertEqual(probs(d), [(6, "details-blank")], d)
+                self.fixed_once(d, (head + "\n" + note + "**bold** text\n").replace("\n", nl))
+        for d, n in (("> </details>\n> <!-- note -->\n> text\n", 1), ("- </details>\n  <!-- note -->\n  text\n", 1)):
+            self.assertEqual(probs(d), [(n, "details-blank")], d)
+            self.assertEqual(fx(d), d, d)
+        for after in ("<!-- a -->\n\nText.\n", "<!-- a -->\n<!-- b -->\n", "<!-- a -->\n<details>\n<summary>y</summary>\n\nB.\n", "<!-- a -->\n</div>\n", "<!-- a --> beside\n", "<!--\na\n--> beside\n"):
+            self.assertEqual(probs(head + after), [], after)
+            self.assertEqual(fx(head + after), head + after, after)
+        for d in ("> </details>\n> <!-- note -->\ntext\n", "- </details>\n  <!-- note -->\n- next\n"):
+            self.assertEqual(probs(d), [], d)
+
+    def test_text_on_the_same_line_as_an_opening_details_tag(self):
+        for d, n in (("<details> **bold**\n\nBody.\n\n</details>\n", 1), ("<details>Body.\n\n</details>\n", 1), ("Intro.\n\n<details open> Title here\n\nBody.\n", 3), ("<details><b>Title</b> here\n\nBody.\n", 1), ("<details> `code`\n\nBody.\n", 1), ("> <details> text\n>\n> Body.\n", 1), ("- <details> text\n\n  Body.\n", 1), ("</details> <details> text\n\nBody.\n", 1)):
+            self.assertEqual(probs(d), [(n, "details-blank")], d)
+            self.assertEqual(fx(d), d, d)
+        (p,) = furbish.check("<details> Text.\n")
+        self.assertEqual(p.message, "text on the same line as <details> will not be formatted; move it onto its own line, with a blank line above it")
+        for d in ("<details> \n\nBody.\n", "<details> <!-- note -->\n\nBody.\n", "<details><br>\n\nBody.\n", "<details><pre>\nlog\n</pre>\n</details>\n", "<details><pre>log line\n</pre>\n</details>\n", "<details><summary>x</summary>\n\nBody.\n", "<details\n open>\n\nBody.\n", "The <details> tag folds text.\n", "`<details> text`\n", "```\n<details> text\n```\n", "<!-- <details> text -->\n", "<pre>\n<details> text\n</pre>\n", "<details><pre>\n<details> text\n</pre>\n</details>\n"):
+            self.assertEqual(probs(d), [], d)
+
+    def test_a_summary_that_never_closes(self):
+        for d, n in (("<details>\n<summary>Log\n\n**bold**\n\n</details>\n", 2), ("<details><summary>Log\n\nBody.\n", 1), ("<details>\n<summary>\nLog\n\nBody.\n\n</details>\n", 2), ("<details>\n<summary>A\n\nBody.\n\n</details>\n\n<details>\n<summary>B</summary>\n\nBody.\n\n</details>\n", 2), ("<details>\n<summary>A\n\n<details>\n<summary>B</summary>\n\nBody.\n", 2), ("> <details>\n> <summary>Log\n>\n> Body.\n", 2), ("- <details>\n  <summary>Log\n\n  Body.\n", 2), ("<details>\n<summary>Use `</summary>`\n\nBody.\n", 2)):
+            for nl in ("\n", "\r\n"):
+                self.assertEqual(probs(d.replace("\n", nl)), [(n, "summary-open")], d)
+                self.assertEqual(fx(d.replace("\n", nl)), d.replace("\n", nl), d)
+        (p,) = furbish.check("<details>\n<summary>Log\n\nBody.\n")
+        self.assertEqual(p.message, "this <summary> never closes, so the text after it becomes part of the title; add </summary> where the title should end")
+        for d in ("<details>\n<summary>\nLog\n</summary>\n\nBody.\n", "<details>\n<summary>Log\n\nmore</summary>\n\nBody.\n", "<details>\n<SUMMARY>Log</Summary>\n\nBody.\n", "Put `<summary>` inside <details>.\n", "The <summary> tag names a <details> fold.\n", "```\n<details>\n<summary>x\n```\n", "<!--\n<details>\n<summary>x\n-->\n", "<pre>\n<details>\n<summary>x\n</pre>\n", "<details><pre>\n<summary>x\n</pre>\n</details>\n", "Text.\n\n    <details>\n    <summary>x\n"):
+            self.assertEqual(probs(d), [], d)
+
+    def test_a_comment_that_never_closes(self):
+        for d, n in (("<!-- note\n\n**bold**\n", 1), ("Intro.\n<!--\nnote\n\nBody.\n", 2), ("<!-- a -->\n\n<!-- b\n\nBody.\n", 3), ("   <!-- note\n\nBody.\n", 1), ("- item\n\n  <!-- note\n\nBody.\n", 3), ("- <!-- note\n\nBody.\n", 1), ("> <!-- note\n\nBody.\n", 1), ("<details>\n<!--\nBody.\n", 2), ("<script>\n<!--\n</script>\n\nBody.\n", 2), ("- item\n\n  <pre>\n  <!-- log\n  </pre>\n\nBody.\n", 4), ("```\n-->\n```\n\n<!-- note\n\nBody.\n", 5), ("See <!-- here.\n\n<!-- note\n\nBody.\n", 3), ("```\n<!-- code\n```\n\n<!-- note\n\nBody.\n", 5), ("<!-- one\n\n<!-- two\n", 1)):
+            for nl in ("\n", "\r\n"):
+                self.assertEqual(probs(d.replace("\n", nl)), [(n, "comment-open")], d)
+        (p,) = furbish.check("<!-- note\n\nBody.\n")
+        self.assertEqual(p.message, "this <!-- never closes, so GitHub hides everything after it; add --> where the comment should end")
+        for d in ("<!-- note -->\n", "<!--\nnote\n\nmore\n-->\n\nBody.\n", "<!-->\n\nBody.\n", "See <!-- here.\n\nBody.\n", "`<!--` opens a comment.\n", "```\n<!-- code\n```\n", "> ```\n> <!-- code\n> ```\n", "1. step\n\n   ```\n   <!-- code\n   ```\n", "Text.\n\n    <!-- code\n", "Text\n     <!-- code\n", "- a\n- b <!-- c\n", "<br> and <!-- x\n"):
+            self.assertEqual(probs(d), [], d)
+
+    def test_open_tags_stay_fast(self):
+        for d in ("<!-- x\n" * 37000, "Text.\n" * 40000 + "<!-- x\n", "See <!-- x\n" * 23000, "```\n<!-- x\n```\n" * 17000, "> <!-- x\n" * 29000, "<details>\n<summary>x\n" * 12000, "<summary>x\n</details>\n" * 11000, "<details> x\n" * 21000, "</details>\n<!-- c -->\nx\n" * 10000, "</details>\n" + "<!-- c -->\n" * 23000 + "x\n", "</details>\n<!--\n" * 15000, "<pre>\n<!-- x\n</pre>\n" * 13000):
+            t = time.process_time()
+            furbish.check(d)
+            self.assertLess(time.process_time() - t, 2.0, d[:20])
 
     def test_a_raw_block_in_a_list_item_or_quote_is_left_as_it_is(self):
         folds = lambda d: [x for x in probs(d) if x[1] == "details-blank"]

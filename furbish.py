@@ -29,6 +29,7 @@ _FOOTNOTE = re.compile(r" {0,3}\[\^[^\]\s]+\]:[ \t]*")
 _ITEM = re.compile(r"\s*(?:[-*+]|\d+[.)])[ \t]+")
 _CLOSE_DETAILS = re.compile(r"</details>", re.I)
 _OPEN_DETAILS = re.compile(r"<details(?=[ \t>/]|$)", re.I)
+_TITLE_TAG = re.compile(r"<summary(?=[ \t>/]|$)|</summary>|</details>", re.I)
 _QUOTE = re.compile(r"[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?((?:>[ \t]*)+)")
 _SPACES = re.compile(r"\s+")
 _STOPS = re.compile(r"[.!?]")
@@ -1596,8 +1597,27 @@ def _closed_here(line):
     return "</details>" in low[low.rfind("</summary>"):]
 
 
+def _past_comments(lines, no, depth):
+    while no < len(lines) and _quote_depth(lines[no]) >= depth:
+        body = _unquote(lines[no], depth)
+        if not body.lstrip().startswith("<!--"):
+            break
+        rest, comment = _comments(body)
+        end = no
+        while comment and end + 1 < len(lines):
+            end += 1
+            at = lines[end].find("-->")
+            if at != -1:
+                rest, comment = lines[end][at + 3:], False
+        if comment or rest.strip():
+            break
+        no = end + 1
+    return no
+
+
 def _find_gaps(lines, raw, inside):
-    gaps, beside = {}, []
+    gaps, beside, title = {}, {}, None
+    logs = _log_lines(lines, raw)
     for no, line in _outside_code(lines, raw):
         if "</" in line and "</summary>" in _mask_code(line).lower() and no < len(lines):
             depth = 0 if no in inside else _quote_depth(lines[no - 1])
@@ -1609,26 +1629,41 @@ def _find_gaps(lines, raw, inside):
         masked = _mask_code(body)
         ends = [m.end() for m in _CLOSE_DETAILS.finditer(masked)]
         starts = [m.end() for m in _OPEN_DETAILS.finditer(masked)]
-        if not (ends or starts) or not (no in inside or _HTML_BLOCK.match(body[column:])):
+        html = no in inside or _HTML_BLOCK.match(body[column:])
+        for tag in _TITLE_TAG.findall(masked):
+            opens = tag[1] != "/"
+            if title and (opens or tag.lower() == "</details>"):
+                beside[title] = "title"
+            title = no if opens and html and no not in logs else None
+        if not (ends or starts) or not html:
             continue
         if starts and (not ends or starts[-1] > ends[-1]):
-            if _HTML_ONLY.fullmatch(body[column:].strip()) and "<summary" not in masked.lower():
+            if "<summary" in masked.lower():
+                continue
+            if _HTML_ONLY.fullmatch(body[column:].strip()):
                 anchor = _bare_body(lines, no, depth, column)
                 if anchor:
                     gaps[anchor] = "open"
+                continue
+            rest = body[masked.find(">", starts[-1]) + 1:].strip()
+            if ">" in masked[starts[-1]:] and rest and no not in logs and not _HTML_ONLY.fullmatch(rest) and not _HTML_RAW.match(rest):
+                beside[no] = "open"
             continue
         rest = body[ends[-1]:].strip()
         if rest and not _HTML_ONLY.fullmatch(rest) and not _HTML_RAW.match(rest):
-            beside.append(no)
-        elif no < len(lines) and _shows_raw(lines[no], depth, column):
-            gaps[no] = "details"
-    logs = _log_lines(lines, raw)
+            beside[no] = "details"
+        else:
+            under = _past_comments(lines, no, depth)
+            if under < len(lines) and _shows_raw(lines[under], depth, column):
+                gaps[no] = "details"
+    if title:
+        beside[title] = "title"
     return {no: kind for no, kind in gaps.items() if no not in logs}, beside
 
 
 def _details_gaps(lines, footer):
     if not any("</" in line or "<details" in line.lower() for line in lines):
-        return {}, []
+        return {}, {}
     raw, inside = set(), set()
     _blocks(lines, footer, spans=raw, inside=inside)
     gaps, beside = _find_gaps(lines, raw, inside)
@@ -1648,7 +1683,7 @@ def _details_gaps(lines, footer):
             break
         raw |= shown
         more, also = _find_gaps(lines, raw, inside)
-        gaps, beside = {**more, **gaps}, sorted({*beside, *also})
+        gaps, beside = {**more, **gaps}, {**also, **beside}
     return gaps, beside
 
 
@@ -1667,9 +1702,32 @@ def _rule_details(lines, footer):
         if _quote_depth(lines[no - 1]):
             message += "; in a quote, that is a line holding only the > marks"
         out.append(Problem(no, "", "details-blank", message))
-    for no in beside:
-        out.append(Problem(no, "", "details-blank", "text on the same line as </details> will not be formatted; move it onto its own line, with a blank line above it"))
+    for no, kind in beside.items():
+        if kind == "title":
+            out.append(Problem(no, "", "summary-open", "this <summary> never closes, so the text after it becomes part of the title; add </summary> where the title should end"))
+        else:
+            tag = "<details>" if kind == "open" else "</details>"
+            out.append(Problem(no, "", "details-blank", f"text on the same line as {tag} will not be formatted; move it onto its own line, with a blank line above it"))
     return out
+
+
+def _rule_open_comment(lines, footer):
+    text = "\n".join(lines)
+    at = max(text.rfind("-->"), 0)
+    if text.find("<!--", at) == -1:
+        return []
+    probe = (text[:at] + text[at:].replace("<!--", "<br>")).split("\n")
+    first = text.count("\n", 0, at) + 1
+    raw, inside = set(), set()
+    _blocks(probe, footer, spans=raw, inside=inside)
+    found = [no for no in raw if no >= first and lines[no - 1].lstrip(" \t>").startswith("<!--")]
+    for no, body, depth, column in _contained(probe, raw, inside):
+        rest = body[column:]
+        start = rest.lstrip(" ")
+        if no >= first and start.startswith("<br>") and len(rest) - len(start) <= 3 and lines[no - 1][-len(start):].startswith("<!--"):
+            found.append(no)
+            break
+    return [Problem(min(found), "", "comment-open", "this <!-- never closes, so GitHub hides everything after it; add --> where the comment should end")] if found else []
 
 
 def _cleaned(text):
@@ -1755,6 +1813,7 @@ def check(text, profile=None, post=False, exempt=frozenset()):
     problems += _rule_mentions(outside)
     problems += _rule_spdx(outside)
     problems += _rule_details(lines, footer)
+    problems += _rule_open_comment(lines, footer)
     if post:
         problems += _rule_grade(lines, located, exempt, _grade_skip(p), _skip_folds(lines, p.get("grade_skip_folds")))
     problems.sort(key=lambda q: q.line)
